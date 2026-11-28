@@ -1,0 +1,1 @@
+"""HADAL automated playtest suite."""

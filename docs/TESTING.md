@@ -51,14 +51,14 @@ Measured (debug unless noted):
 
 | Suite | Tests |
 |---|---|
-| `hadal-core --lib` | 210 |
-| `hadal` (TUI + headless) | 253 |
+| `hadal-core --lib` | 211 |
+| `hadal` (TUI + headless) | 265 |
 | `hadal-sim` | 9 |
 | `pacing` (release) | 1 |
-| **Total** | **473** |
+| **Total** | **486** |
 
-`tools/test-floor.txt` currently reads `473`. The floor may only **rise**; the gate refuses a
-count below it, and the infra worker raises it to the measured **473**.
+`tools/test-floor.txt` currently reads `486`. The floor may only **rise**; the gate refuses a
+count below it, and the infra worker raises it to the measured **486**.
 
 The `pacing` integration test takes **26.69 s in debug** but **1.73 s in release**; the gate
 runs it in release. The `active` sim assertion runs in **~1.5 s** wall.
@@ -81,7 +81,7 @@ TUI layout goldens use **insta** (`=1.49.0`) with a `TestBackend` at three sizes
 - `offline_summary_80x24`, `import_80x24`, `reset_80x24`, `too_small_79x24`
 - `demo_graphical_100x30`
 
-Note: the gate receipt's `tests=473` counts the pacing test via `--list` (it appears in `cargo test --workspace --all-features -- --list`); the default gate does not execute pacing — it requires `--release-pacing`.
+Note: the gate receipt's `tests=486` counts the pacing test via `--list` (it appears in `cargo test --workspace --all-features -- --list`); the default gate does not execute pacing — it requires `--release-pacing`.
 
 - Change a screen or layout, then regenerate with `INSTA_UPDATE=always cargo test -p hadal`.
 - Inspect the resulting `.snap` diffs before committing; goldens verify layout structure and
@@ -172,6 +172,33 @@ Every number quoted in a report or doc is recorded with the command and date tha
 Format: `value (command: ..., date: YYYY-MM-DD)`. This keeps stale numbers out of the docs.
 The numbers in this file were measured on 2026-11-26.
 
+## Playtest bots
+
+Reusable bot-driven playtest suite at `tools/playtest/`. Drives the HADAL binary through
+**real terminal** interactions (Linux/macOS PTY via `pty.openpty`; Windows requires WSL).
+The former Windows pipe fallback was removed — it could not simulate a real terminal and
+produced invalid evidence.
+
+```bash
+# From WSL/Linux/macOS: run the 5-scenario default gate
+python3 -m tools.playtest.run --binary ./hadal \
+  --scenario smoke,gating,resize_modes,demo,persistence --out target/playtest --json
+
+# Run a single scenario
+python3 -m tools.playtest.run --binary ./hadal --scenario smoke --out target/playtest --json
+
+# Full tutorial (on-demand, ~40 min; NOT the default gate)
+python3 -m tools.playtest.run --binary ./hadal --scenario tutorial_full --out target/playtest --json --timeout 2400
+
+# Self-test (no game binary needed)
+python3 -m tools.playtest.run --scenario self_test --out target/playtest
+```
+
+Scenarios: `smoke`, `gating`, `resize_modes`, `demo`, `persistence`, `tutorial_full`, `self_test`.
+The **default gate** is the 5 short scenarios: `smoke`, `gating`, `resize_modes`, `demo`,
+`persistence`. `tutorial_full` is **on-demand / nightly**, not the default gate. Evidence
+(responses, screenshots, `results.json`) goes to `target/playtest/`. See
+`tools/playtest/README.md` for details.
 ## No unverified claims
 
 Documentation must not claim verification that has not happened. CI now runs the fmt, clippy,
