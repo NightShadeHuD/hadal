@@ -236,8 +236,11 @@ call sign.
   **Below site 40 the depth readout fails:** it shows `FLOOR NOT FOUND` and KESTREL's estimate, written with
   a `?` (`11,0?? m`). The fiction is that the floor keeps receding. Nothing in the game shows a depth beyond
   11,000 m as a fact.
+- **Every run starts at site 1.** Sites are numbered from the top of the trench wall, just below K-9's
+  starting depth, and their numbers never change.
 - The header's DEPTH is K-9's own depth: 7,912 m at the start, and after each Descent the depth of the
-  deepest site cleared so far.
+  deepest site cleared so far. It is a record of how far K-9 has come and changes only the display and the
+  story: the next run's probes still start at site 1.
 
 ### 7.2 Probes and the sortie
 
@@ -300,7 +303,7 @@ Impossible). The TRENCH tab shows which wrecks hold grudges.
 - **Fathoms claimed** = banked Fathoms × (1 + min(Drift, 1,000) ÷ 1,000). Drift resets at the Descent.
 - **Kept:** Fathoms, refits, words and transmissions, Retention's upgrades, active and keepsake relics, Alloy,
   protocols won, achievements, the Archive, totals, settings. K-9 sinks to the depth of the deepest site
-  cleared.
+  cleared (display only, section 7.1); the next run starts at site 1.
 - **Reset:** everything else in the run.
 - **The confirmation** lists exactly what resets and what stays, the Fathoms it gives, and, once Retention is
   owned, the upgrades to keep (tick up to Retention's level).
