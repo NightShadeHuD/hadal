@@ -15,8 +15,9 @@ use super::canvas::Canvas;
 use crate::glyphs::{self, Glyphs};
 use crate::model;
 use crate::render::{
-    Focus, HitMap, UiState, amount, bar, coach, cost, count, overlay_box, rate_text, render_rule,
-    render_selection, render_tabs, selection_line, titled_frame, window_start,
+    Focus, HitMap, UiState, amount, bar, coach, cost, count, overlay_box, rate_text,
+    render_mission, render_rule, render_selection, render_tabs, selection_line, titled_frame,
+    window_start,
 };
 use crate::theme::Palette;
 use hadal_core::content::tutorial::TutorialTarget;
@@ -76,14 +77,17 @@ pub fn render(frame: &mut Frame, ui: &UiState<'_>) -> HitMap {
         crate::render::coach::target_tab(ui),
         ui.ascii,
     );
-    let content = Rect::new(inner.x, inner.y + 1, inner.width, inner.height - 1);
+    let mut content = Rect::new(inner.x, inner.y + 1, inner.width, inner.height - 1);
     let mut hits = HitMap {
         tabs,
         ..HitMap::default()
     };
 
-    let top_height = (content.height / 3).clamp(9, 10);
-    let coach = if ui.coach_active() {
+    // Mission strip under tabs.
+    render_mission(frame, ui, Rect::new(content.x, content.y, content.width, 1));
+    content = Rect::new(content.x, content.y + 1, content.width, content.height - 1);
+
+    let coach_h = if ui.coach_active() {
         crate::render::coach::HEIGHT
     } else {
         0
@@ -96,30 +100,47 @@ pub fn render(frame: &mut Frame, ui: &UiState<'_>) -> HitMap {
     // Show the schematic when the terminal is at least 100 columns wide
     // (content width is the terminal width minus the two frame border cells).
     let schematic_height = if area.width >= 100 { 4u16 } else { 0 };
+
+    // Coach at top (after mission strip), body in middle, footer at bottom.
+    let coach_offset = if coach_h > 0 { coach_h } else { 0 };
+    let body_available = content
+        .height
+        .saturating_sub(coach_offset)
+        .saturating_sub(1);
+    let top_h = (body_available / 3).clamp(8, 10);
+    let tree_h = body_available
+        .saturating_sub(top_h)
+        .saturating_sub(schematic_height)
+        .saturating_sub(1) // rule
+        .saturating_sub(1) // rule
+        .saturating_sub(selection)
+        .saturating_sub(1) // governor
+        .saturating_sub(1); // notice
+
     let rows = Layout::vertical([
-        Constraint::Length(top_height),
-        Constraint::Length(schematic_height), // hull schematic (0 if width < 100)
+        Constraint::Length(coach_offset),     // reserved coach (at top)
+        Constraint::Length(top_h),            // gauge + card
+        Constraint::Length(schematic_height), // hull schematic
         Constraint::Length(1),                // rule
-        Constraint::Min(0),                   // hull tree
+        Constraint::Length(tree_h),           // hull tree
         Constraint::Length(1),                // rule
         Constraint::Length(selection),        // selection explainer
         Constraint::Length(1),                // governor
         Constraint::Length(1),                // notice
-        Constraint::Length(coach),            // reserved coach
         Constraint::Length(1),                // footer
     ])
     .areas::<10>(content);
 
-    render_top(frame, rows[0], ui, g);
+    render_top(frame, rows[1], ui, g);
     if schematic_height > 0 {
-        render_hull_schematic(frame, rows[1], ui);
+        render_hull_schematic(frame, rows[2], ui);
     }
-    render_rule(frame, rows[2], &p, g);
-    render_hull_tree(frame, rows[3], ui, g, &mut hits);
-    render_rule(frame, rows[4], &p, g);
-    render_selection(frame, rows[5], ui);
-    render_governor(frame, rows[6], ui);
-    render_notice(frame, rows[7], ui);
+    render_rule(frame, rows[3], &p, g);
+    render_hull_tree(frame, rows[4], ui, g, &mut hits);
+    render_rule(frame, rows[5], &p, g);
+    render_selection(frame, rows[6], ui);
+    render_governor(frame, rows[7], ui);
+    render_notice(frame, rows[8], ui);
     render_footer(frame, rows[9], ui, g);
 
     hits.tutorial_target = match ui.coach_target() {
@@ -880,10 +901,10 @@ fn render_footer(frame: &mut Frame, area: Rect, ui: &UiState<'_>, g: &Glyphs) {
                     "{}{} focus  Enter buy  p+y descend  +/- target  Esc back  ",
                     g.arrow_up, g.arrow_down
                 ),
-                dim(p),
+                text(p),
             ),
             coach::help_span(ui, p),
-            Span::styled("  1 sonar", dim(p)),
+            Span::styled("  1 sonar", text(p)),
         ])),
         area,
     );

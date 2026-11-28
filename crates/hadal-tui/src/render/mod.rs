@@ -20,6 +20,8 @@ use hadal_core::Decimal;
 use hadal_core::OfflineReport;
 use hadal_core::StateView;
 use hadal_core::content::ids::GeneratorId;
+use hadal_core::content::story::MISSION_CURRENT;
+use hadal_core::content::tutorial::CHAPTERS;
 use hadal_core::content::tutorial::TutorialTarget;
 use hadal_core::decimal::{to_human_ceil, to_human_floor, to_rate};
 use hadal_core::engine::TutorialView;
@@ -469,6 +471,62 @@ pub fn render_tabs(
     }
     hits
 }
+/// Draw the 1-row mission strip under the tabs.
+///
+/// Shows the current chapter mission while tutorial is active, or the persistent
+/// mission line after it completes.  Text is truncated at a word boundary with
+/// `"..."` when it exceeds the available width; one trailing cell is always kept
+/// clear so the frame border is never touched.
+pub fn render_mission(frame: &mut Frame, ui: &UiState<'_>, area: Rect) {
+    let p = ui.palette;
+    let text: &str = if ui.tutorial.is_some() {
+        CHAPTERS
+            .iter()
+            .find(|ch| ch.number == ui.tutorial.map(|t| t.chapter).unwrap_or(1))
+            .map(|ch| ch.mission)
+            .unwrap_or(CHAPTERS[0].mission)
+    } else {
+        MISSION_CURRENT
+    };
+    // Reserve "MISSION " (8) + at least 1 trailing cell.
+    let avail = area.width.saturating_sub(9);
+    let trimmed = if text.chars().count() > avail as usize {
+        let limit = avail as usize;
+        text.char_indices()
+            .take_while(|(i, _)| *i < limit)
+            .last()
+            .map(|(i, _)| {
+                let end = i.min(text.len());
+                let before = &text[..end];
+                if let Some(sp) = before.rfind(' ') {
+                    let cut = &text[..sp];
+                    let suffix = "...";
+                    let needed = cut.chars().count() + suffix.chars().count();
+                    if needed <= avail as usize {
+                        format!("{cut}{suffix}")
+                    } else {
+                        text.chars().take(avail as usize - 3).collect::<String>() + "..."
+                    }
+                } else {
+                    text.chars().take(avail as usize - 3).collect::<String>() + "..."
+                }
+            })
+            .unwrap_or_else(|| text.chars().take(avail as usize).collect())
+    } else {
+        text.to_string()
+    };
+    frame.render_widget(
+        Paragraph::new(Line::from(vec![
+            Span::styled(
+                "MISSION ",
+                Style::new().fg(p.amber).add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(trimmed, Style::new().fg(p.text)),
+        ]))
+        .style(Style::new().bg(p.panel)),
+        area,
+    );
+}
 
 /// A horizontal separator that joins the frame's side borders.
 pub fn render_rule(frame: &mut Frame, area: Rect, palette: &Palette, glyphs: &Glyphs) {
@@ -811,12 +869,14 @@ fn render_overlays(frame: &mut Frame, ui: &UiState<'_>) {
     if inner_w == 0 {
         return;
     }
-    // Stack upward from one row above the footer; if the coach is active,
-    // stay above the coach band so the status/why rows are not covered.
+    // Stack upward from one row above the footer.  Keep overlays below the
+    // coach band (or below the first inner row when there is no coach) so the
+    // mission row, tabs, and coach band are never covered.
     let footer_y = area.y + area.height.saturating_sub(2);
-    let ceil = coach::band_rect(ui, area).map(|r| r.y).unwrap_or(footer_y);
-    let top = area.y.saturating_add(1); // first drawable inner row
-    let mut bottom = ceil; // exclusive upper bound while stacking upward
+    let top = coach::band_rect(ui, area)
+        .map(|r| r.y.saturating_add(r.height).saturating_add(1))
+        .unwrap_or(area.y.saturating_add(1)); // first inner row
+    let mut bottom = footer_y; // exclusive upper bound while stacking upward
 
     let mut draw = |frame: &mut Frame, text: &str, style: Style| {
         if bottom <= top {

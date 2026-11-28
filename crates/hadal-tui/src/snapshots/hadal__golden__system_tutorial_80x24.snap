@@ -2,9 +2,14 @@
 source: crates/hadal-tui/src/golden.rs
 expression: "draw(80, 24, &ui)"
 ---
-┌ HADAL ── SYSTEM ─────────────────────────────────────── v0.2.2  ── RELAY K-9 ┐
+┌ HADAL ── SYSTEM ─────────────────────────────────────── v0.3.0  ── RELAY K-9 ┐
 │▶  1 SONAR   2 DESCENT   3 ARCHIVE  [4 SYSTEM]                                │
-│  ASCII GLYPHS         OFF                                                    │
+│MISSION Wake K-9: pulse, build the array, reach 1M Peak, and descend.         │
+│  TUTORIAL 01/13 · FIRST SIGNAL                    TARGET SONAR TAB  [S] SKIP │
+│  Press SPACE. The capacitor is full: one pulse pays at least 10 Echo.        │
+│WHY Echo is the only run currency. A pulse pays 10 s of production,           │
+│    minimum 10; generators add Echo every second.                             │
+│[READY] SPACE pulse the capacitor                                             │
 │  MOUSE                ON                                                     │
 │  COLOR DEPTH          auto                                                   │
 │  TERMINAL BELL        OFF                                                    │
@@ -18,11 +23,6 @@ expression: "draw(80, 24, &ui)"
 │SAVE PATH  data/save.json                                                     │
 │STATUS     NOT SAVED YET                                                      │
 │s save   e export   i import   R reset                                        │
-│HADAL v0.2.2   -   credits: The HADAL Authors                                 │
-│  TUTORIAL 01/13 · FIRST SIGNAL                    TARGET SONAR TAB  [S] SKIP │
-│  Press SPACE. The capacitor is full: one pulse pays at least 10 Echo.        │
-│  Echo is the only run currency. A pulse pays 10 s of production, minimum 10; │
-│  generators add Echo every second.                                           │
-│[READY] SPACE pulse the capacitor                                             │
+│HADAL v0.3.0   -   credits: The HADAL Authors                                 │
 │CONTROLS  ↑↓ focus  Enter change  t toggle  Esc back  ? manual                │
 └──────────────────────────────────────────────────────────────────────────────┘

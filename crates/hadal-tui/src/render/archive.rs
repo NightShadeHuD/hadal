@@ -13,7 +13,9 @@ use ratatui::widgets::Paragraph;
 
 use crate::glyphs;
 use crate::model;
-use crate::render::{HitMap, UiState, amount, count, render_rule, render_tabs, titled_frame};
+use crate::render::{
+    HitMap, UiState, amount, count, render_mission, render_rule, render_tabs, titled_frame,
+};
 use crate::theme::Palette;
 
 type P = Palette;
@@ -218,20 +220,25 @@ pub fn render(frame: &mut Frame, ui: &UiState<'_>) -> HitMap {
         crate::render::coach::target_tab(ui),
         ui.ascii,
     );
-    let content = Rect::new(inner.x, inner.y + 1, inner.width, inner.height - 1);
-    let coach = if ui.coach_active() {
+    let mut content = Rect::new(inner.x, inner.y + 1, inner.width, inner.height - 1);
+
+    // Mission strip under tabs.
+    render_mission(frame, ui, Rect::new(content.x, content.y, content.width, 1));
+    content = Rect::new(content.x, content.y + 1, content.width, content.height - 1);
+    let coach_h = if ui.coach_active() {
         crate::render::coach::HEIGHT
     } else {
         0
     };
     let rows_area = Layout::vertical([
-        Constraint::Min(0),
-        Constraint::Length(1),
-        Constraint::Length(coach),
-        Constraint::Length(1),
+        Constraint::Length(coach_h), // reserved coach (at top)
+        Constraint::Min(0),          // body (scrollable list)
+        Constraint::Length(1),       // rule
+        Constraint::Length(1),       // footer
     ])
     .areas::<4>(content);
-    let (body, rule, _, footer) = (rows_area[0], rows_area[1], rows_area[2], rows_area[3]);
+    let (_coach_area, body, rule, footer) =
+        (rows_area[0], rows_area[1], rows_area[2], rows_area[3]);
 
     // Show the signal map when the terminal is at least 100 columns wide
     // (content width is the terminal width minus the two frame border cells).
@@ -298,7 +305,7 @@ pub fn render(frame: &mut Frame, ui: &UiState<'_>) -> HitMap {
     );
     frame.render_widget(
         Paragraph::new(Line::from(vec![
-            Span::styled(scroll_text, dim(p)),
+            Span::styled(scroll_text, text(p)),
             crate::render::coach::help_span(ui, p),
         ])),
         footer,

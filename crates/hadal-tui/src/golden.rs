@@ -7,7 +7,8 @@ use crossterm::event::MouseButton;
 use hadal_core::BuyQuantity;
 use hadal_core::Engine;
 use hadal_core::GameState;
-use hadal_core::content::story::{BOOT_BEATS, BOOT_LINES};
+use hadal_core::content::story::{BOOT_BEATS, BOOT_LINES, MISSION_CURRENT};
+use hadal_core::content::tutorial::CHAPTERS;
 use hadal_core::simulate_offline;
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
@@ -1358,6 +1359,157 @@ fn coach_graphical_nudge_80x24() {
 }
 
 // ---------------------------------------------------------------------
+// Mission strip and UX refresh
+// ---------------------------------------------------------------------
+
+/// The mission strip sits directly under the tabs and shows the active
+/// chapter's intro; the scrim must leave it undimmed.
+#[test]
+fn mission_strip_shows_chapter_intro_and_survives_scrim() {
+    let engine = tutorial_engine(0);
+    let fixture = Fixture::new(engine);
+    let ui = coach_ui(&fixture, Screen::Sonar, false);
+    let buffer = draw_buffer(80, 24, &ui);
+    let p = palette(Theme::Abyss);
+
+    // Tabs occupy inner.y (1); the mission strip is the next row. Inner cells
+    // run x=1..=78 (the outer border sits at x=0 and x=79).
+    let y = 2u16;
+    let row: String = (1..79u16).map(|x| buffer[(x, y)].symbol()).collect();
+    assert!(row.contains("MISSION"), "mission label present: {row:?}");
+
+    let probe: String = CHAPTERS[0].mission.chars().take(24).collect();
+    assert!(
+        row.contains(&probe),
+        "chapter mission present: row {row:?} missing {probe:?}"
+    );
+
+    // The scrim must not dim the mission row.
+    for x in 1..79u16 {
+        assert!(
+            !buffer[(x, y)].modifier.contains(Modifier::DIM),
+            "mission cell {x},{y} was dimmed by scrim"
+        );
+    }
+    // The MISSION label is amber (bold), never dim.
+    let label_x = (1..79u16)
+        .find(|&x| buffer[(x, y)].symbol() == "M")
+        .expect("mission label visible");
+    assert_ne!(buffer[(label_x, y)].fg, p.dim, "MISSION label not dim");
+}
+
+/// After the tutorial the mission strip carries the persistent story line.
+#[test]
+fn mission_strip_post_tutorial_shows_current_line() {
+    let fixture = Fixture::new(Engine::demo());
+    let ui = fixture.ui(Screen::Sonar, false);
+    let text = draw(80, 24, &ui);
+    let row = text.lines().nth(2).expect("mission row");
+    assert!(row.contains("MISSION"), "mission label present: {row:?}");
+    let probe: String = MISSION_CURRENT.chars().take(24).collect();
+    assert!(
+        row.contains(&probe),
+        "post-tutorial mission row missing {probe:?}: {row:?}"
+    );
+}
+
+/// The coach band sits at the top and never overlaps the target at 80x24/100x30.
+#[test]
+fn coach_band_top_never_overlaps_target() {
+    for &(width, height) in &[(80u16, 24u16), (100, 30)] {
+        let engine = tutorial_engine(4);
+        let fixture = Fixture::new(engine);
+        let ui = coach_ui(&fixture, Screen::Sonar, false);
+        let area = ratatui::layout::Rect::new(0, 0, width, height);
+        let band = crate::render::coach::band_rect(&ui, area).expect("active coach");
+        let inner = ratatui::layout::Rect::new(1, 1, width - 2, height - 2);
+        // Coach band top is directly below tabs (inner.y) + mission strip.
+        assert_eq!(
+            band.y,
+            inner.y + 2,
+            "{width}x{height}: coach band top below tabs+mission"
+        );
+        let hits = draw_hits(width, height, &ui);
+        let target = hits.tutorial_target.expect("chain target");
+        let overlap = band.x < target.x.saturating_add(target.width)
+            && target.x < band.x.saturating_add(band.width)
+            && band.y < target.y.saturating_add(target.height)
+            && target.y < band.y.saturating_add(band.height);
+        assert!(
+            !overlap,
+            "{width}x{height}: coach {band:?} overlaps target {target:?}"
+        );
+    }
+}
+
+/// At 80x24 with the coach active the ChainPanel target keeps >= 2 rows
+/// (header + first upgrade) and both are visible.
+#[test]
+fn chain_target_has_two_rows_at_80x24() {
+    let engine = tutorial_engine(4);
+    let fixture = Fixture::new(engine);
+    let ui = coach_ui(&fixture, Screen::Sonar, false);
+    let hits = draw_hits(80, 24, &ui);
+    let target = hits.tutorial_target.expect("chain target");
+    assert!(
+        target.height >= 2,
+        "chain target rows {} (want >= 2)",
+        target.height
+    );
+    let text = draw(80, 24, &ui);
+    assert!(text.contains("SIGNAL CHAIN"), "chain header visible");
+    assert!(text.contains("Impedance Match"), "first chain row visible");
+}
+
+/// Section headers and coach copy use bright colours, not dim.
+#[test]
+fn section_and_coach_copy_are_not_dim() {
+    let p = palette(Theme::Abyss);
+
+    // Generator header line (post-tutorial, so no scrim dims it): bright + bold.
+    let fixture = Fixture::new(Engine::demo());
+    let ui = fixture.ui(Screen::Sonar, false);
+    let buffer = draw_buffer(80, 24, &ui);
+    let text = buffer_text(&buffer);
+    let gen_y = text
+        .lines()
+        .position(|line| line.contains("GENERATORS"))
+        .expect("generator header") as u16;
+    let gen_line = text.lines().nth(gen_y as usize).expect("header line");
+    let gx = gen_line.find("GENERATORS").expect("header label") as u16;
+    assert_ne!(
+        buffer[(gx, gen_y)].fg,
+        p.dim,
+        "generator header label must not be dim"
+    );
+    assert!(
+        buffer[(gx, gen_y)].modifier.contains(Modifier::BOLD),
+        "generator header label must be bold"
+    );
+
+    // Coach WHY row: bright text after the amber label.
+    let engine = tutorial_engine(4);
+    let fixture = Fixture::new(engine);
+    let ui = coach_ui(&fixture, Screen::Sonar, false);
+    let buffer = draw_buffer(80, 24, &ui);
+    let text = buffer_text(&buffer);
+    let area = ratatui::layout::Rect::new(0, 0, 80, 24);
+    let band = crate::render::coach::band_rect(&ui, area).expect("coach band");
+    let why_y = band.y + 2;
+    let why_line = text.lines().nth(why_y as usize).expect("why row");
+    let why_body = why_line.trim_start_matches(['│', '|']);
+    assert!(
+        why_body.starts_with("WHY"),
+        "why row labelled: {why_line:?}"
+    );
+    assert_ne!(
+        buffer[(6, why_y)].fg,
+        p.dim,
+        "why text must not be dim: {why_line:?}"
+    );
+}
+
+// ---------------------------------------------------------------------
 // v0.2.1 audit render fixes
 // ---------------------------------------------------------------------
 
@@ -1465,13 +1617,13 @@ fn l1_toasts_do_not_cover_coach_band() {
     ui.toasts = &three;
     let with_toasts = draw_buffer(80, 24, &ui);
 
-    // Coach band rows at 80x24: 17..=21; footer at 22.
-    for y in 17..=21 {
+    // Coach band rows at 80x24: 3..=7; tabs at 1, mission at 2, footer at 22.
+    for y in 1..=7 {
         for x in 0..80 {
             assert_eq!(
                 with_toasts[(x, y)].symbol(),
                 baseline[(x, y)].symbol(),
-                "coach band row {y} covered at col {x}"
+                "top band row {y} covered at col {x}"
             );
         }
     }
@@ -1480,6 +1632,55 @@ fn l1_toasts_do_not_cover_coach_band() {
             with_toasts[(x, 22)].symbol(),
             baseline[(x, 22)].symbol(),
             "footer covered at col {x}"
+        );
+    }
+}
+
+#[test]
+fn l1_toasts_banner_notice_preserve_layout() {
+    let engine = tutorial_engine(0);
+    let fixture = Fixture::new(engine);
+    let baseline = draw_buffer(80, 24, &coach_ui(&fixture, Screen::Sonar, false));
+
+    let mut ui = coach_ui(&fixture, Screen::Sonar, false);
+    ui.banner = Some("save failed");
+    ui.notice = Some("tuning drift detected");
+    let toasts = vec![
+        "toast alpha".to_string(),
+        "toast beta".to_string(),
+        "toast gamma".to_string(),
+    ];
+    ui.toasts = &toasts;
+    let with_all = draw_buffer(80, 24, &ui);
+
+    // Tabs (1), mission (2), coach band (3..=7), footer (22) unchanged.
+    for y in 1..=7 {
+        for x in 0..80 {
+            assert_eq!(
+                with_all[(x, y)].symbol(),
+                baseline[(x, y)].symbol(),
+                "top band row {y} covered at col {x}"
+            );
+        }
+    }
+    for x in 0..80 {
+        assert_eq!(
+            with_all[(x, 22)].symbol(),
+            baseline[(x, 22)].symbol(),
+            "footer covered at col {x}"
+        );
+    }
+    // Side borders preserved across all rows.
+    for y in 0..24 {
+        assert_eq!(
+            with_all[(0, y)].symbol(),
+            baseline[(0, y)].symbol(),
+            "left border broken at row {y}"
+        );
+        assert_eq!(
+            with_all[(79, y)].symbol(),
+            baseline[(79, y)].symbol(),
+            "right border broken at row {y}"
         );
     }
 }

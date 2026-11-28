@@ -4,11 +4,17 @@ expression: "draw(100, 30, &ui)"
 ---
 ┌ HADAL ── RELAY K-9 ───────────────────────────────────────────────── DEPTH 9,412 m ── CARRIER 03 ┐
 │[1 SONAR]  2 DESCENT   3 ARCHIVE   4 SYSTEM                                                       │
-│                     ▄▄▄▄▄▄▄                    │ ECHO ### ### ###M                               │
-│                ▄▄▀▀▀   █   ▀▀▀▄▄               │      #.. ..# #.#                                │
-│             ▄▄▀        █     ▄▄ ▀▄▄            │      ### ### #.#                                │
-│            █▀▄      ▄▄▄█▄▄▄  ▀▀  ▄▀█           │      ..# #.. #.#                                │
-│          ▄▀   ▀▄ ▄▀▀   █   ▀▀▄ ▄▀   ▀▄         │      ### ### ###                                │
+│MISSION Wake K-9: pulse, build the array, reach 1M Peak, and descend.                             │
+│  TUTORIAL 01/13 · FIRST SIGNAL                                            TARGET PULSE  [S] SKIP │
+│  Press SPACE. The capacitor is full: one pulse pays at least 10 Echo.                            │
+│WHY Echo is the only run currency. A pulse pays 10 s of production, minimum 10; generators add    │
+│    Echo every second.                                                                            │
+│[READY] SPACE pulse the capacitor                                                                 │
+│                     ▄▄▄▄▄▄▄                    │ ECHO ███ ███ ███M                               │
+│                ▄▄▀▀▀   █   ▀▀▀▄▄               │      █     █ █ █                                │
+│             ▄▄▀        █     ▄▄ ▀▄▄            │      ███ ███ █ █                                │
+│            █▀▄      ▄▄▄█▄▄▄  ▀▀  ▄▀█           │        █ █   █ █                                │
+│          ▄▀   ▀▄ ▄▀▀   █   ▀▀▄ ▄▀   ▀▄         │      ███ ███ ███                                │
 │         ▄▀     ▄▀▄▄▄   █     ▄▀▄▄    ▀▄        │ RATE +36.3M/s                                   │
 │         █     █   ▀▀▄▀▀█▀▀▄▄▀▄████▄   █        │ HIST .......................................... │
 │        █     █    ▄▀▀▄ █ ▄█████████    █       │ ▶ PULSE ██████████████ 100%  READY              │
@@ -24,11 +30,5 @@ expression: "draw(100, 30, &ui)"
 │SIGNAL CHAIN   u focus                                                                            │
 │  Impedance Match       100 OWNED all production ×2                                               │
 │  Sweep Profile         750 OWNED Hydrophones ×3                                                  │
-│LISTENING                                                                                         │
-│  TUTORIAL 01/13 · FIRST SIGNAL                                            TARGET PULSE  [S] SKIP │
-│  Press SPACE. The capacitor is full: one pulse pays at least 10 Echo.                            │
-│  Echo is the only run currency. A pulse pays 10 s of production, minimum 10; generators add Echo │
-│  every second.                                                                                   │
-│[READY] SPACE pulse the capacitor                                                                 │
 │SPACE pulse  f tune  u chain  2 descent  ? manual  Ctrl+S save  q quit                            │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘

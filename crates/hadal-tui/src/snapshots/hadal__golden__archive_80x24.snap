@@ -4,6 +4,7 @@ expression: "draw(80, 24, &ui)"
 ---
 ┌ HADAL ── ARCHIVE ────────────────────────────────── LOGS 10/10  ── ACH 10/11 ┐
 │ 1 SONAR   2 DESCENT  [3 ARCHIVE]  4 SYSTEM                                   │
+│MISSION The Carrier is counting. Every Descent nears its source.              │
 │  LOGS                                                                        │
 │  [01] You wake the console. The trench is already speaking.                  │
 │  [02] A pulse leaves the hull. Something answers it with the same shape.     │
@@ -22,7 +23,6 @@ expression: "draw(80, 24, &ui)"
 │  ACHIEVEMENTS   each unlocked grants +1% output                              │
 │  [x] First Contact        UNLOCKED                                           │
 │      Fire a manual pulse.                                                    │
-│  [x] Hydrophile           UNLOCKED                                           │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│↑ ↓ scroll  PgUp/PgDn page  Esc back  0-19/49  ? manual                       │
+│↑ ↓ scroll  PgUp/PgDn page  Esc back  0-18/49  ? manual                       │
 └──────────────────────────────────────────────────────────────────────────────┘

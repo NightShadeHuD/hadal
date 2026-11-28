@@ -44,12 +44,12 @@ impl Theme {
     pub fn palette(self) -> Palette {
         match self {
             Theme::Abyss => Palette {
-                bg: Color::Rgb(0x03, 0x08, 0x0B),
-                panel: Color::Rgb(0x07, 0x14, 0x1A),
-                text: Color::Rgb(0xD8, 0xF3, 0xEC),
-                dim: Color::Rgb(0x2A, 0x4A, 0x52),
-                accent: Color::Rgb(0x4D, 0xE1, 0xC1),
-                amber: Color::Rgb(0xFF, 0xB4, 0x54),
+                bg: Color::Rgb(0x01, 0x07, 0x0A),
+                panel: Color::Rgb(0x0B, 0x1E, 0x25),
+                text: Color::Rgb(0xF4, 0xFF, 0xFB),
+                dim: Color::Rgb(0x7F, 0xA8, 0xB0),
+                accent: Color::Rgb(0x1F, 0xFF, 0xD0),
+                amber: Color::Rgb(0xFF, 0xC8, 0x57),
                 alert: Color::Rgb(0xFF, 0x6B, 0x6B),
             },
             Theme::HighContrast => Palette {
@@ -65,7 +65,7 @@ impl Theme {
                 bg: Color::Rgb(0x0A, 0x06, 0x00),
                 panel: Color::Rgb(0x1A, 0x10, 0x00),
                 text: Color::Rgb(0xFF, 0xCC, 0x66),
-                dim: Color::Rgb(0x80, 0x66, 0x33),
+                dim: Color::Rgb(0xC0, 0xA0, 0x70),
                 accent: Color::Rgb(0xFF, 0xCC, 0x00),
                 amber: Color::Rgb(0xFF, 0xAA, 0x00),
                 alert: Color::Rgb(0xFF, 0x44, 0x44),
@@ -364,6 +364,62 @@ mod tests {
                 "theme {:?} fails WCAG contrast checks",
                 theme
             );
+        }
+    }
+    /// Body text and dim on bg must each meet 4.5:1 for every theme.
+    #[test]
+    fn contrast_dim_and_body_per_theme() {
+        for theme in [
+            Theme::Abyss,
+            Theme::HighContrast,
+            Theme::AmberCrt,
+            Theme::Mono,
+        ] {
+            let p = theme.palette();
+            let body = contrast_ratio(p.text, p.bg);
+            let dim_ratio = contrast_ratio(p.dim, p.bg);
+            assert!(body >= 4.5, "{theme:?} body text {body:.2}:1 on bg < 4.5:1");
+            assert!(
+                dim_ratio >= 4.5,
+                "{theme:?} dim {dim_ratio:.2}:1 on bg < 4.5:1"
+            );
+        }
+    }
+
+    /// Large numerals (accent, amber, alert) must meet 3:1 on bg.
+    #[test]
+    fn contrast_large_numerals_per_theme() {
+        for theme in [
+            Theme::Abyss,
+            Theme::HighContrast,
+            Theme::AmberCrt,
+            Theme::Mono,
+        ] {
+            let p = theme.palette();
+            let accent = contrast_ratio(p.accent, p.bg);
+            let amber = contrast_ratio(p.amber, p.bg);
+            let alert = contrast_ratio(p.alert, p.bg);
+            assert!(accent >= 3.0, "{theme:?} accent {accent:.2}:1 < 3:1");
+            assert!(amber >= 3.0, "{theme:?} amber {amber:.2}:1 < 3:1");
+            assert!(alert >= 3.0, "{theme:?} alert {alert:.2}:1 < 3:1");
+        }
+    }
+
+    /// Section headers, coach, and mission cells must not use dim fg for primary copy.
+    #[test]
+    fn no_dim_for_primary_copy() {
+        for theme in [
+            Theme::Abyss,
+            Theme::HighContrast,
+            Theme::AmberCrt,
+            Theme::Mono,
+        ] {
+            let p = theme.palette();
+            // Section headers use amber (bold), coach uses text/accent/amber,
+            // mission uses amber bold + text. Assert these are NOT dim.
+            assert_ne!(p.amber, p.dim, "{theme:?}: amber must differ from dim");
+            assert_ne!(p.text, p.dim, "{theme:?}: text must differ from dim");
+            assert_ne!(p.accent, p.dim, "{theme:?}: accent must differ from dim");
         }
     }
 

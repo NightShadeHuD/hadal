@@ -4,6 +4,7 @@ expression: "draw(100, 30, &ui)"
 ---
 ┌ HADAL ── ARCHIVE ────────────────────────────────────────────────────── LOGS 10/10  ── ACH 10/11 ┐
 │ 1 SONAR   2 DESCENT  [3 ARCHIVE]  4 SYSTEM                                                       │
+│MISSION The Carrier is counting. Every Descent nears its source.                                  │
 │  LOGS                                                             │SIGNAL MAP  10/10             │
 │  [01] You wake the console. The trench is already speaking.       │  01 ██────────────────02 ██  │
 │  [02] A pulse leaves the hull. Something answers it with the      │                            │ │
@@ -27,8 +28,7 @@ expression: "draw(100, 30, &ui)"
 │      Fire a manual pulse.                                         │ │                            │
 │  [x] Hydrophile           UNLOCKED                                │  09 ██────────────────10 ▓▓○ │
 │      Own a Hydrophone.                                            │                              │
-│  [x] Chorus               UNLOCKED                                │                              │
-│      Own 50 Hydrophones.                                          │██ recorded   ·· locked       │
+│  [x] Chorus               UNLOCKED                                │██ recorded   ·· locked       │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│↑ ↓ scroll  PgUp/PgDn page  Esc back  0-25/52  ? manual                                           │
+│↑ ↓ scroll  PgUp/PgDn page  Esc back  0-24/52  ? manual                                           │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘

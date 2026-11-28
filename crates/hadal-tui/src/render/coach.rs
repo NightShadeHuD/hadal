@@ -29,14 +29,11 @@ pub fn band_rect(ui: &UiState<'_>, area: ratatui::layout::Rect) -> Option<Rect> 
         area.width.saturating_sub(2),
         area.height.saturating_sub(2),
     );
-    if inner.height <= HEIGHT {
+    if inner.height <= HEIGHT + 2 {
         return None;
     }
-    let y = inner
-        .y
-        .saturating_add(inner.height)
-        .saturating_sub(1)
-        .saturating_sub(HEIGHT);
+    // Position coach below tabs (inner.y) and mission strip (inner.y + 1).
+    let y = inner.y.saturating_add(2);
     Some(Rect::new(inner.x, y, inner.width, HEIGHT))
 }
 
@@ -145,7 +142,7 @@ pub fn help_span(ui: &UiState<'_>, p: Palette) -> Span<'static> {
             Style::new().fg(p.amber).add_modifier(Modifier::BOLD),
         )
     } else {
-        Span::styled("? manual", Style::new().fg(p.dim))
+        Span::styled("? manual", Style::new().fg(p.text))
     }
 }
 
@@ -413,7 +410,7 @@ fn coach_lines<'a>(ui: &'a UiState<'a>, width: usize, target_name: String) -> Ve
 
     let instruction = instruction_line(step.instruction, p);
     let why = model::ascii_text(step.why, ui.ascii);
-    let [why1, why2] = wrap_two(&why, width.saturating_sub(2), ui.ascii);
+    let [why1, why2] = wrap_two(&why, width.saturating_sub(8), ui.ascii);
 
     // Row 4: status or nudge
     let status_line = if let Some(nudge) = ui.tutorial_nudge {
@@ -452,8 +449,17 @@ fn coach_lines<'a>(ui: &'a UiState<'a>, width: usize, target_name: String) -> Ve
     vec![
         header,
         instruction,
-        Line::from(Span::styled(format!("  {why1}"), Style::new().fg(p.dim))),
-        Line::from(Span::styled(format!("  {why2}"), Style::new().fg(p.dim))),
+        Line::from(vec![
+            Span::styled(
+                "WHY ",
+                Style::new().fg(p.amber).add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(why1, Style::new().fg(p.text)),
+        ]),
+        Line::from(vec![
+            Span::styled("    ", Style::new().fg(p.text)),
+            Span::styled(why2, Style::new().fg(p.text)),
+        ]),
         status_line,
     ]
 }
@@ -496,6 +502,7 @@ pub fn render(frame: &mut Frame, ui: &UiState<'_>, hits: &HitMap) {
         area.height.saturating_sub(2),
     );
     let tab_y = inner.y;
+    let mission_y = inner.y.saturating_add(1);
     let footer_y = inner.y.saturating_add(inner.height).saturating_sub(1);
     let expanded_target = effective_target.map(|t| {
         Rect::new(
@@ -514,6 +521,7 @@ pub fn render(frame: &mut Frame, ui: &UiState<'_>, hits: &HitMap) {
                 || hits.wave.is_some_and(|w| contains_rect(w, x, y))
                 || contains_rect(band, x, y)
                 || y == tab_y
+                || y == mission_y
                 || y == footer_y;
             if skip {
                 continue;

@@ -4,11 +4,12 @@ expression: "draw(100, 30, &ui)"
 ---
 ┌ HADAL ── RELAY K-9 ───────────────────────────────────────────────── DEPTH 9,412 m ── CARRIER 03 ┐
 │[1 SONAR]  2 DESCENT   3 ARCHIVE   4 SYSTEM                                                       │
-│                     ▄▄▄▄▄▄▄                    │ ECHO ### ### ###M                               │
-│                ▄▄▀▀▀   █   ▀▀▀▄▄               │      #.. ..# #.#                                │
-│             ▄▄▀        █     ▄▄ ▀▄▄            │      ### ### #.#                                │
-│            █▀▄      ▄▄▄█▄▄▄  ▀▀  ▄▀█           │      ..# #.. #.#                                │
-│          ▄▀   ▀▄ ▄▀▀   █   ▀▀▄ ▄▀   ▀▄         │      ### ### ###                                │
+│MISSION The Carrier is counting. Every Descent nears its source.                                  │
+│                     ▄▄▄▄▄▄▄                    │ ECHO ███ ███ ███M                               │
+│                ▄▄▀▀▀   █   ▀▀▀▄▄               │      █     █ █ █                                │
+│             ▄▄▀        █     ▄▄ ▀▄▄            │      ███ ███ █ █                                │
+│            █▀▄      ▄▄▄█▄▄▄  ▀▀  ▄▀█           │        █ █   █ █                                │
+│          ▄▀   ▀▄ ▄▀▀   █   ▀▀▄ ▄▀   ▀▄         │      ███ ███ ███                                │
 │         ▄▀     ▄▀▄▄▄   █     ▄▀▄▄    ▀▄        │ RATE +36.3M/s                                   │
 │         █     █   ▀▀▄▀▀█▀▀▄▄▀▄████▄   █        │ HIST .......................................... │
 │        █     █    ▄▀▀▄ █ ▄█████████    █       │ PULSE   ██████████████ 100%  READY              │
@@ -27,7 +28,6 @@ expression: "draw(100, 30, &ui)"
 │  Cascaded Gain       8,000 OWNED all production ×2                                               │
 │  Stable Drift       40,000 OWNED Drifters ×3                                                     │
 │  Coherent Aperture 300,000 OWNED all production ×2                                               │
-│  Mast Phasing        2.00M OWNED Sonar Masts ×4                                                  │
 │› h  buy a Hydrophone. It produces while you do not.                                              │
 │LISTENING                                                                                         │
 │SPACE pulse  f tune  u chain  2 descent  ? manual  Ctrl+S save  q quit                            │

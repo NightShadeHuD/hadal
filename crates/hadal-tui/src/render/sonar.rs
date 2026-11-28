@@ -13,8 +13,8 @@ use super::{big, radar, spark, wave};
 use crate::glyphs::{self, Glyphs};
 use crate::model;
 use crate::render::{
-    Focus, HitMap, UiState, amount, bar, coach, cost, count, rate_text, render_selection,
-    render_tabs, selection_line, titled_frame, window_start,
+    Focus, HitMap, UiState, amount, bar, coach, cost, count, rate_text, render_mission,
+    render_selection, render_tabs, selection_line, titled_frame, window_start,
 };
 use crate::theme::Palette;
 
@@ -109,6 +109,11 @@ pub fn render(frame: &mut Frame, ui: &UiState<'_>) -> HitMap {
         tabs,
         ..HitMap::default()
     };
+
+    // Mission strip directly under the tabs.
+    render_mission(frame, ui, Rect::new(content.x, content.y, content.width, 1));
+    content = Rect::new(content.x, content.y + 1, content.width, content.height - 1);
+
     if ui.demo && content.height >= 2 {
         let banner = Rect::new(content.x, content.y, content.width, 2);
         render_demo_banner(frame, banner, ui);
@@ -170,8 +175,9 @@ fn layout_full(
     set_tutorial_target(hits, ui, top, chain, genrows[1], rows[4]);
 }
 
-/// Tutorial layout: body (top + generators + chain + ticker), reserved coach
-/// band, footer.
+/// Tutorial layout: body (top + generators + chain), coach band at top,
+/// footer at bottom. The ticker is dropped while the coach is active so the
+/// chain keeps its header and first row at 80x24.
 fn layout_with_coach(
     frame: &mut Frame,
     content: Rect,
@@ -180,11 +186,12 @@ fn layout_with_coach(
     hits: &mut HitMap,
     screen_w: u16,
 ) {
-    let body_h = content.height.saturating_sub(coach::HEIGHT + 1);
+    let coach_h = coach::HEIGHT;
+    let body_h = content.height.saturating_sub(coach_h).saturating_sub(1);
     let rows = Layout::vertical([
-        Constraint::Length(body_h),
-        Constraint::Length(coach::HEIGHT), // reserved for coach::render
-        Constraint::Length(1),             // footer
+        Constraint::Length(coach_h), // reserved for coach::render (at top)
+        Constraint::Length(body_h),  // body
+        Constraint::Length(1),       // footer
     ])
     .areas::<3>(content);
 
@@ -192,10 +199,9 @@ fn layout_with_coach(
     let body = Layout::vertical([
         Constraint::Length(top_h),
         Constraint::Length(5),
-        Constraint::Min(0),    // signal chain
-        Constraint::Length(1), // ticker
+        Constraint::Min(0), // signal chain (header + rows)
     ])
-    .areas::<4>(rows[0]);
+    .areas::<3>(rows[1]);
 
     let top = render_top(frame, body[0], ui, g, hits, screen_w, true);
     let genrows =
@@ -204,7 +210,6 @@ fn layout_with_coach(
     render_generators(frame, genrows[1], ui, hits);
     let chain = body[2];
     render_chain(frame, chain, ui, g, hits);
-    render_ticker(frame, body[3], ui);
     render_footer(frame, rows[2], ui);
 
     set_tutorial_target(hits, ui, top, chain, genrows[1], rows[2]);
@@ -359,11 +364,14 @@ fn next_line(ui: &UiState<'_>, g: &Glyphs) -> Line<'static> {
     let progress = model::descent_progress(ui.view);
     let pct = (progress.fraction * 100.0).round() as u32;
     Line::from(vec![
-        Span::styled("NEXT    ".to_owned(), dim(p)),
+        Span::styled(
+            "NEXT    ".to_owned(),
+            Style::new().fg(p.accent).add_modifier(Modifier::BOLD),
+        ),
         Span::styled(amount(progress.next), text(p)),
         Span::styled("  ".to_owned(), dim(p)),
         Span::styled(bar(progress.fraction, 10, g), accent(p)),
-        Span::styled(format!(" {pct:>3}%"), dim(p)),
+        Span::styled(format!(" {pct:>3}%"), text(p)),
     ])
 }
 
@@ -415,7 +423,7 @@ fn render_breakdown(frame: &mut Frame, area: Rect, ui: &UiState<'_>) {
         let contribution = model::generator_contribution(ui.view, *id);
         frame.render_widget(
             Paragraph::new(Line::from(vec![
-                Span::styled(format!("{:<12}", model::generator_name(*id)), dim(p)),
+                Span::styled(format!("{:<12}", model::generator_name(*id)), text(p)),
                 Span::styled(format!("+{}/s", rate_text(contribution)), accent(p)),
             ])),
             Rect::new(area.x, y, area.width, 1),
@@ -571,8 +579,12 @@ fn render_generator_header(frame: &mut Frame, area: Rect, p: &Palette) {
                 "  {:<4}{:<10}{:>6} {:>7} {:>13} STATE",
                 "", "GENERATORS", "OWNED", "COST", "OUTPUT"
             ),
-            dim(p),
-        ))),
+            Style::new()
+                .fg(p.amber)
+                .bg(p.panel)
+                .add_modifier(Modifier::BOLD),
+        )))
+        .style(Style::new().bg(p.panel)),
         area,
     );
 }
@@ -685,9 +697,16 @@ fn render_chain(frame: &mut Frame, area: Rect, ui: &UiState<'_>, g: &Glyphs, hit
     };
     frame.render_widget(
         Paragraph::new(Line::from(vec![
-            Span::styled(chain_title, bold_amber(p)),
-            Span::styled(hint, dim(p)),
-        ])),
+            Span::styled(
+                chain_title,
+                Style::new()
+                    .fg(p.amber)
+                    .bg(p.panel)
+                    .add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(hint, Style::new().fg(p.text).bg(p.panel)),
+        ]))
+        .style(Style::new().bg(p.panel)),
         Rect::new(area.x, area.y, area.width, 1),
     );
 
@@ -763,7 +782,14 @@ fn render_upgrade_row(frame: &mut Frame, area: Rect, index: usize, ui: &UiState<
     let line = Line::from(vec![
         Span::styled(
             format!("{marker} "),
-            if focused { bold_amber(p) } else { dim(p) },
+            if focused {
+                Style::new()
+                    .fg(p.amber)
+                    .bg(p.panel)
+                    .add_modifier(Modifier::BOLD)
+            } else {
+                dim(p)
+            },
         ),
         Span::styled(format!("{:<17}", model::upgrade_name(id)), name_style),
         Span::styled(
@@ -771,8 +797,13 @@ fn render_upgrade_row(frame: &mut Frame, area: Rect, index: usize, ui: &UiState<
             if affordable { accent(p) } else { text(p) },
         ),
         Span::styled(format!(" {state:<5}"), state_style),
-        Span::styled(format!(" {detail}"), dim(p)),
+        Span::styled(format!(" {detail}"), text(p)),
     ]);
+    let line = if focused {
+        line.style(Style::new().bg(p.panel))
+    } else {
+        line
+    };
     frame.render_widget(Paragraph::new(line), area);
 }
 
@@ -799,9 +830,9 @@ fn render_footer(frame: &mut Frame, area: Rect, ui: &UiState<'_>) {
     let p = ui.palette;
     frame.render_widget(
         Paragraph::new(Line::from(vec![
-            Span::styled("SPACE pulse  f tune  u chain  2 descent  ", dim(p)),
+            Span::styled("SPACE pulse  f tune  u chain  2 descent  ", text(p)),
             coach::help_span(ui, p),
-            Span::styled("  Ctrl+S save  q quit", dim(p)),
+            Span::styled("  Ctrl+S save  q quit", text(p)),
         ])),
         area,
     );

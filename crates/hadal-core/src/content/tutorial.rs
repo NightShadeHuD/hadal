@@ -88,6 +88,8 @@ pub struct Chapter {
     pub number: u8,
     /// Display title.
     pub title: &'static str,
+    /// One-line mission for the mission strip (<=70 ASCII chars).
+    pub mission: &'static str,
     /// One-line story-framed intro (<= 100 chars).
     pub intro: &'static str,
 }
@@ -97,12 +99,14 @@ pub const CHAPTERS: [Chapter; 2] = [
     Chapter {
         number: 1,
         title: "FIRST SIGNAL",
-        intro: "K-9 hears a six-band signal. Learn to pulse, listen, and build the array.",
+        mission: "Wake K-9: pulse, build the array, reach 1M Peak, and descend.",
+        intro: "K-9 hears a six-band signal. Build the array, tune the carrier, reach 1M Peak, and descend.",
     },
     Chapter {
         number: 2,
         title: "SECOND SIGNAL",
         intro: "Each Descent sinks deeper. Hulls keep K-9 listening while you are gone.",
+        mission: "Hulls persist. Descend again and close on the Carrier.",
     },
 ];
 /// All thirteen steps, in order.
@@ -311,6 +315,11 @@ mod tests {
             assert!(
                 ch.intro.chars().count() <= 100,
                 "chapter {i} intro too long"
+            );
+            assert!(!ch.mission.is_empty(), "chapter {i} mission empty");
+            assert!(
+                ch.mission.chars().count() <= 70,
+                "chapter {i} mission too long"
             );
         }
         // Every step's chapter exists in CHAPTERS.

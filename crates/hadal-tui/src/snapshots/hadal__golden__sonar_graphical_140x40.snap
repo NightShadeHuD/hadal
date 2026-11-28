@@ -4,11 +4,12 @@ expression: "draw(140, 40, &ui)"
 ---
 ┌ HADAL ── RELAY K-9 ───────────────────────────────────────────────────────────────────────────────────────── DEPTH 9,412 m ── CARRIER 03 ┐
 │[1 SONAR]  2 DESCENT   3 ARCHIVE   4 SYSTEM                                                                                               │
-│                             ▄▄▄▄▄▄▄▄▄▄▄                            │ ECHO ### ### ###M                                                   │
-│                       ▄▄▄▀▀▀     █     ▀▀▀▄▄▄                      │      #.. ..# #.#                                                    │
-│                    ▄▀▀           █           ▀▀▄                   │      ### ### #.#                                                    │
-│                 ▄▄▀              █              ▀▄▄                │      ..# #.. #.#                                                    │
-│               ▄█                 █         ██      █▄              │      ### ### ###                                                    │
+│MISSION The Carrier is counting. Every Descent nears its source.                                                                          │
+│                             ▄▄▄▄▄▄▄▄▄▄▄                            │ ECHO ███ ███ ███M                                                   │
+│                       ▄▄▄▀▀▀     █     ▀▀▀▄▄▄                      │      █     █ █ █                                                    │
+│                    ▄▀▀           █           ▀▀▄                   │      ███ ███ █ █                                                    │
+│                 ▄▄▀              █              ▀▄▄                │        █ █   █ █                                                    │
+│               ▄█                 █         ██      █▄              │      ███ ███ ███                                                    │
 │              █  ▀▄         ▄▄▀▀▀▀█▀▀▀▀▄▄         ▄▀  █             │ RATE +36.3M/s                                                       │
 │            ▄▀     ▀▄   ▄▄▀▀      █      ▀▀▄▄   ▄▀     ▀▄           │ HIST .............................................................. │
 │           █         ▀▄▀          █          ▀▄▀         █          │ PULSE   ████████████████████████████████ 100%  READY                │
@@ -36,7 +37,6 @@ expression: "draw(140, 40, &ui)"
 │  Mast Phasing        2.00M OWNED Sonar Masts ×4                                                                                          │
 │  Core Resonance      25.0M OWNED Tidal Cores ×3                                                                                          │
 │  Full Spectrum        150M OWNED all production ×3                                                                                       │
-│                                                                                                                                          │
 │                                                                                                                                          │
 │› h  buy a Hydrophone. It produces while you do not.                                                                                      │
 │LISTENING                                                                                                                                 │

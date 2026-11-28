@@ -22,7 +22,7 @@ expression: "draw(80, 24, &ui)"
 ││                                                                            ││
 ││TUTORIAL REFERENCE                                                          ││
 ││FIRST SIGNAL                                                                ││
-││  K-9 hears a six-band signal. Learn to pulse, listen, and build the        ││
+││  K-9 hears a six-band signal. Build the array, tune the carrier, reach 1M  ││
 ││Up/Down scroll   PgUp/PgDn page   Esc close                                 ││
 │└────────────────────────────────────────────────────────────────────────────┘│
 └──────────────────────────────────────────────────────────────────────────────┘

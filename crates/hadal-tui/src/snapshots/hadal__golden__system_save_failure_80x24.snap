@@ -2,8 +2,9 @@
 source: crates/hadal-tui/src/golden.rs
 expression: "draw(80, 24, &ui)"
 ---
-┌ HADAL ── SYSTEM ─────────────────────────────────────── v0.2.2  ── RELAY K-9 ┐
+┌ HADAL ── SYSTEM ─────────────────────────────────────── v0.3.0  ── RELAY K-9 ┐
 │ 1 SONAR   2 DESCENT   3 ARCHIVE  [4 SYSTEM]                                  │
+│MISSION The Carrier is counting. Every Descent nears its source.              │
 │SETTINGS                                                                      │
 │> THEME                abyss                                                  │
 │  REDUCE MOTION        OFF                                                    │
@@ -18,7 +19,6 @@ expression: "draw(80, 24, &ui)"
 │  AUTO-BUY Tidal Core  ON                                                     │
 │  TUTORIAL             UNAVAILABLE                                            │
 │HULLS: auto-pulse · tuned ballast · chain automator · governor OFF            │
-│NOTE   settings apply live and save to config.json immediately                │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │SAVE PATH  data/save.json                                                     │
 │STATUS     SAVED 12s ago                                                      │

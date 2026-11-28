@@ -23,6 +23,9 @@ pub const MISSION: &[&str] = &[
     "A Descent clears Echo, generators, upgrades, and tuning. Your",
     "Fathoms, hulls, depth, and logs remain. The Carrier counts. Descend.",
 ];
+/// Persistent mission line shown in the mission strip after tutorial.
+/// Used by the 1-row MISSION band under the tabs (<=70 ASCII).
+pub const MISSION_CURRENT: &str = "The Carrier is counting. Every Descent nears its source.";
 
 /// Three story beats revealed by the graphical boot intro (ASCII-safe, <= 40 chars each).
 pub const BOOT_BEATS: [&str; 3] = [
@@ -81,5 +84,16 @@ mod tests {
             );
             assert!(beat.is_ascii(), "BOOT_BEATS[{i}] is not ASCII");
         }
+    }
+
+    #[test]
+    fn mission_current_fits_strip() {
+        assert!(
+            MISSION_CURRENT.chars().count() <= 72,
+            "MISSION_CURRENT is {} chars (max 72)",
+            MISSION_CURRENT.chars().count()
+        );
+        assert!(MISSION_CURRENT.is_ascii(), "MISSION_CURRENT is not ASCII");
+        assert!(!MISSION_CURRENT.is_empty(), "MISSION_CURRENT is empty");
     }
 }

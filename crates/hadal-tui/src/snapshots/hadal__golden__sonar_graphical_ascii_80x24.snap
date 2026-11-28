@@ -4,6 +4,7 @@ expression: "draw(80, 24, &ui)"
 ---
 + HADAL -- RELAY K-9 ----------------------------- DEPTH 9,412 m -- CARRIER 03 +
 |[1 SONAR]  2 DESCENT   3 ARCHIVE   4 SYSTEM                                   |
+|MISSION The Carrier is counting. Every Descent nears its source.              |
 |               .....              | ECHO #.. ..# #.#M                         |
 |            ...  #  ==.           |      ..# #.. # #                          |
 |          .......#..==...         |      ... ... ...                          |
@@ -21,7 +22,6 @@ expression: "draw(80, 24, &ui)"
 |  Impedance Match       100 OWNED all production x2                           |
 |  Sweep Profile         750 OWNED Hydrophones x3                              |
 |  Cascaded Gain       8,000 OWNED all production x2                           |
-|  Stable Drift       40,000 OWNED Drifters x3                                 |
 |> h  buy a Hydrophone. It produces while you do not.                          |
 |LISTENING                                                                     |
 |SPACE pulse  f tune  u chain  2 descent  ? manual  Ctrl+S save  q quit        |

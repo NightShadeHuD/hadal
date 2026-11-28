@@ -75,27 +75,38 @@ pub fn render(frame: &mut Frame, area: Rect, ui: &UiState<'_>, rows: u16) {
 /// Five-row text glyphs (tall layout). The suffix is drawn only on the first row.
 fn render_tall(frame: &mut Frame, area: Rect, ui: &UiState<'_>, digits: &[usize], suffix: &str) {
     let p = ui.palette;
-    // Transpose the chosen glyphs into five text rows.
-    let glyph_rows: Vec<Vec<&str>> = (0..5)
-        .map(|ri| digits.iter().map(|&d| DIGIT_GLYPHS[d][ri]).collect())
-        .collect();
+    let filled = if ui.ascii { '#' } else { '█' };
+    let empty = ' ';
+    // Build five text rows by transposing glyphs and replacing #/..
     let mut lines: Vec<Line<'static>> = Vec::with_capacity(5);
-    for (ri, row) in glyph_rows.iter().enumerate() {
-        let mut spans: Vec<Span<'static>> = Vec::with_capacity(row.len() * 2 + 2);
+    for (ri, row_glyphs) in (0..5)
+        .map(|ri| {
+            digits
+                .iter()
+                .map(|&d| DIGIT_GLYPHS[d][ri])
+                .collect::<Vec<&str>>()
+        })
+        .enumerate()
+    {
+        let mut spans: Vec<Span<'static>> = Vec::new();
         if ri == 0 {
             spans.push(Span::styled("ECHO ", Style::default().fg(p.dim)));
         } else {
             spans.push(Span::raw("     "));
         }
-        for (di, &cell) in row.iter().enumerate() {
+        let mut row = String::new();
+        for (di, pat) in row_glyphs.iter().enumerate() {
             if di > 0 {
-                spans.push(Span::raw(" "));
+                row.push(' ');
             }
-            spans.push(Span::styled(
-                cell.to_owned(),
-                Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
-            ));
+            for ch in pat.chars() {
+                row.push(if ch == '#' { filled } else { empty });
+            }
         }
+        spans.push(Span::styled(
+            row,
+            Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+        ));
         if ri == 0 && !suffix.is_empty() {
             spans.push(Span::styled(suffix.to_owned(), Style::default().fg(p.text)));
         }
@@ -243,5 +254,92 @@ mod tests {
         let one = symbols(&render_value(1));
         assert_ne!(nine, eight, "9 and 8 must differ at rows=3");
         assert_ne!(one, eight, "1 and 8 must differ at rows=3");
+    }
+
+    /// Tall (rows=5) graphical mode uses █ for filled and spaces for empty.
+    #[test]
+    fn tall_graphical_uses_block_glyphs() {
+        let engine = Engine::new();
+        let anim = Anim::settled(Decimal::from_u64(123_456_789));
+        let palette = Palette::resolve(Theme::Abyss, ColorDepth::Auto);
+        let ui = UiState::settled(engine.view(), palette, false, Screen::Sonar, &anim);
+        let backend = TestBackend::new(100, 6);
+        let mut terminal = Terminal::new(backend).expect("test terminal");
+        terminal
+            .draw(|frame| render(frame, Rect::new(0, 0, 100, 6), &ui, 5))
+            .expect("draw frame");
+        let buf = terminal.backend().buffer().clone();
+        let syms: String = symbols(&buf);
+        // Must contain solid block █ and no raw # or . in digit area.
+        assert!(syms.contains('█'), "graphical tall must contain █");
+        assert!(
+            !syms.contains('#'),
+            "graphical tall must not contain raw #, got: {syms}"
+        );
+        assert!(
+            !syms.contains('.'),
+            "graphical tall must not contain raw ., got: {syms}"
+        );
+    }
+
+    /// Tall ASCII mode uses # for filled and spaces for empty.
+    #[test]
+    fn tall_ascii_uses_hash_glyphs() {
+        let engine = Engine::new();
+        let anim = Anim::settled(Decimal::from_u64(123_456_789));
+        let palette = Palette::resolve(Theme::Abyss, ColorDepth::Auto);
+        let ui = UiState::settled(engine.view(), palette, true, Screen::Sonar, &anim);
+        let backend = TestBackend::new(100, 6);
+        let mut terminal = Terminal::new(backend).expect("test terminal");
+        terminal
+            .draw(|frame| render(frame, Rect::new(0, 0, 100, 6), &ui, 5))
+            .expect("draw frame");
+        let buf = terminal.backend().buffer().clone();
+        let syms: String = symbols(&buf);
+        // Must contain # and no raw .
+        assert!(syms.contains('#'), "ascii tall must contain #");
+        assert!(
+            !syms.contains('.'),
+            "ascii tall must not contain raw ., got: {syms}"
+        );
+        // Must not contain █ (that's graphical only).
+        assert!(
+            !syms.contains('█'),
+            "ascii tall must not contain █, got: {syms}"
+        );
+    }
+
+    /// Tall graphical and ASCII render differently (█ vs #).
+    #[test]
+    fn tall_graphical_vs_ascii_differ() {
+        let engine = Engine::new();
+        let anim = Anim::settled(Decimal::from_u64(987_654_321));
+        let palette = Palette::resolve(Theme::Abyss, ColorDepth::Auto);
+
+        let graphical = {
+            let ui = UiState::settled(engine.view(), palette, false, Screen::Sonar, &anim);
+            let backend = TestBackend::new(100, 6);
+            let mut terminal = Terminal::new(backend).expect("test terminal");
+            terminal
+                .draw(|frame| render(frame, Rect::new(0, 0, 100, 6), &ui, 5))
+                .expect("draw frame");
+            symbols(&terminal.backend().buffer().clone())
+        };
+
+        let ascii = {
+            let ui = UiState::settled(engine.view(), palette, true, Screen::Sonar, &anim);
+            let backend = TestBackend::new(100, 6);
+            let mut terminal = Terminal::new(backend).expect("test terminal");
+            terminal
+                .draw(|frame| render(frame, Rect::new(0, 0, 100, 6), &ui, 5))
+                .expect("draw frame");
+            symbols(&terminal.backend().buffer().clone())
+        };
+
+        assert_ne!(graphical, ascii, "tall graphical and ascii must differ");
+        assert!(
+            graphical.contains('█') && ascii.contains('#'),
+            "glyphs must differ"
+        );
     }
 }
