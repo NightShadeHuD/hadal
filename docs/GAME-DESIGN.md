@@ -317,7 +317,7 @@ Impossible). The REACH tab shows which fallen beacons hold grudges.
 - **The confirmation** lists exactly what resets and what stays, the Charts it gives, and, once Retention is
   owned, the upgrades to keep (tick up to Retention's level).
 - **The Jump advisor** (JUMP tab) shows Charts a Jump would claim now, Charts per minute of this
-  run, and the best run's rate. When the rate has fallen for 5 minutes it says `THE DIVE HAS PEAKED`. The
+  run, and the best run's rate. When the rate has fallen for 5 minutes it says `THE RUN HAS PEAKED`. The
   choice stays the player's.
 - **Protocols:** the confirmation offers to begin the next run under a protocol (section 12).
 
@@ -491,7 +491,7 @@ stays deterministic.
 - **Left:** the BEACON panel: listeners, power with its fraction, the capacitor, LANTERN's mode or leaning.
 - **Right:** the active tab. Tabs appear as they unlock: BEACON, CHAIN, REACH, JUMP, REFITS, RELICS,
   PROTOCOLS, LEXICON, ARCHIVE, SYSTEM.
-- **One line under the panels:** the next goal, always: `PROBE BAY: 2 of 3 Phased Arrays`. There is always a
+- **One line under the panels:** the next goal, always: `DRONE BAY: 2 of 3 Phased Arrays`. There is always a
   next thing.
 - **Bottom line:** the keys that work on this screen, each with its word (`b build drone`).
 - A fragment appears as a banner across the top of the right panel with its timer and `c decode`.
@@ -555,7 +555,7 @@ and amber read as a starship's night console.
 
 ## 21 Edge cases
 
-- **A fragment while a modal is open** (descent confirmation, manual, offline card) waits until it closes.
+- **A fragment while a modal is open** (Jump confirmation, manual, offline card) waits until it closes.
   Its 120 s start then.
 - **Two fragments never overlap;** a new one is not scheduled until the current one is solved, failed or gone.
 - **The tutorial's fragment** (step 6) is a 3-glyph word; if the player fails it, a new one comes after 30 s,
