@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-11-28
+
+### Added
+
+- **Graphical dashboard**: 64-direction radar scope with sweep, wave/tuning strip, sparkline/trend indicator, and block ECHO digits (`█` graphically, `#` in ASCII).
+- **Story-driven onboarding**: mission strip under tabs, top coach with WHY context, chapter mission copy, expanded story/help/boot text.
+- **Readable Abyss palette**: panel hierarchy with WCAG contrast compliance and 80×24 layout tuning.
+- **PTY playtest harness**: `tools/playtest/` — bot-driven TUI automation via real PTY (Linux/macOS, WSL), scenarios for smoke/gating/resize_modes/demo/persistence/tutorial_full/self_test.
+
+### Changed
+
+- Golden snapshots regenerated for new render output; 37 goldens at 80×24, 100×30, 140×40.
+
+### Fixed
+
+- Version display in SYSTEM header/footer now reads `v0.3.0` across all golden snapshots.
+
 ## [0.2.2] - 2026-11-27
 
 ### Fixed
