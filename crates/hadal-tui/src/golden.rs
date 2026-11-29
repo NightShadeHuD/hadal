@@ -3,10 +3,13 @@
 //! Snapshots capture visible characters with settled animation values and use
 //! synthetic paths only, so they are stable and path-free.
 
+use std::io::Write;
+
 use crossterm::event::MouseButton;
 use hadal_core::BuyQuantity;
 use hadal_core::Engine;
 use hadal_core::GameState;
+use hadal_core::SaveStore;
 use hadal_core::content::story::{BOOT_BEATS, BOOT_LINES, MISSION_CURRENT};
 use hadal_core::content::tutorial::CHAPTERS;
 use hadal_core::simulate_offline;
@@ -1749,4 +1752,72 @@ fn l4_reduce_motion_freezes_contact_flash() {
         }
     }
     assert!(differs, "radar must animate without reduce_motion");
+}
+
+#[test]
+fn refund_card_80x24() {
+    // Build a v2 save with hulls so the v2→v3 migration sets
+    // `refund_card_shown=true`, then load it through the production
+    // migration chain to get a realistic engine state.
+    let dir = std::env::temp_dir().join("hadal_golden_refund_card");
+    let _ = std::fs::create_dir_all(&dir);
+
+    // Serialize a fresh GameState, then mutate the JSON to create a v2
+    // envelope with hulls (migratable).
+    let mut state_value = serde_json::to_value(GameState::new()).unwrap();
+    let meta = state_value
+        .get_mut("meta")
+        .and_then(|v| v.as_object_mut())
+        .unwrap();
+    meta.insert("fathoms".into(), serde_json::Value::from(50u64));
+    meta.insert("era_fathoms".into(), serde_json::Value::from(50u64));
+    meta.insert("depth_m".into(), serde_json::Value::from(7_912u64));
+    meta.insert(
+        "hulls".into(),
+        serde_json::to_value(["auto_pulse", "ballast_recall"]).unwrap(),
+    );
+    let stats = meta
+        .get_mut("stats")
+        .and_then(|v| v.as_object_mut())
+        .unwrap();
+    stats.insert("descents".into(), serde_json::Value::from(3u64));
+
+    let mut envelope = serde_json::json!({
+        "format": "hadal-save",
+        "schema_version": 2,
+        "app_version": "0.2.0",
+        "saved_at_unix": 1_700_000_000,
+        "save_counter": 1,
+        "state": state_value,
+    });
+    let mut copy = envelope.clone();
+    if let Some(obj) = copy.as_object_mut() {
+        obj.remove("checksum");
+    }
+    let hash = hadal_core::hex_digest(&serde_json::to_vec(&copy).unwrap());
+    envelope["checksum"] = serde_json::Value::String(format!("sha256:{hash}"));
+
+    let save_path = dir.join("save.json");
+    let mut file = std::fs::File::create(&save_path).unwrap();
+    file.write_all(&serde_json::to_vec(&envelope).unwrap())
+        .unwrap();
+
+    // Load through production migration chain (1→2, 2→3).
+    let mut store = SaveStore::new(&dir);
+    let loaded = store.load(1_700_000_001).unwrap();
+
+    let engine = Engine::from_state(loaded.state);
+    // The migration must have set the flag.
+    assert!(engine.view().refund_card_shown());
+    let anim = Anim::settled(engine.view().echo());
+    let mut ui = UiState::settled(
+        engine.view(),
+        palette(Theme::Abyss),
+        false,
+        Screen::Boot { revealed: 3 },
+        &anim,
+    );
+    ui.refund_card =
+        Some("Beacon Nine has been refitted. Your Charts were kept and hulls refunded.");
+    insta::assert_snapshot!("refund_card_80x24", draw(80, 24, &ui));
 }

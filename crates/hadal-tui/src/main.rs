@@ -256,7 +256,7 @@ mod headless_tests {
 
     #[test]
     fn verify_accepts_v2_envelope() {
-        // A v2 (current-schema) sealed envelope must verify and report schema 2.
+        // A v2 (current-schema) sealed envelope must verify and report schema 3.
         let dir = tempfile::tempdir().expect("tempdir");
         let path = dir.path().join("v2.json");
         let envelope = Envelope::sealed(&GameState::new(), 1_000, 1);
@@ -264,7 +264,7 @@ mod headless_tests {
         std::fs::write(&path, bytes).unwrap();
         assert!(verify_save(&path).is_ok());
         let (schema, _, _) = hadal_core::verify_save_bytes(&path).expect("verify_save_bytes");
-        assert_eq!(schema, 2, "stored schema_version must be 2 for a v2 file");
+        assert_eq!(schema, 3, "stored schema_version must be 3 for a v2 file");
     }
 
     #[test]

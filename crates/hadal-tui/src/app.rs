@@ -411,6 +411,8 @@ pub struct Session {
     purchase_upgrades: u32,
     purchase_hulls: u32,
     last_purchase_toast: Option<Instant>,
+    /// Refund card text from v2→v3 migration; cleared after dismissal.
+    refund_card: Option<String>,
     store: Option<SaveStore>,
     _lock: Option<SaveLock>,
 }
@@ -484,6 +486,7 @@ impl Session {
                 purchase_upgrades: 0,
                 purchase_hulls: 0,
                 last_purchase_toast: None,
+                refund_card: None,
                 store: None,
                 _lock: None,
             });
@@ -564,9 +567,18 @@ impl Session {
             purchase_upgrades: 0,
             purchase_hulls: 0,
             last_purchase_toast: None,
+            refund_card: None,
             store: Some(store),
             _lock: Some(lock),
         };
+
+        // Show the v2→v3 migration refund card if the loaded state has it set.
+        if session.engine.view().refund_card_shown() {
+            session.refund_card = Some(
+                "Beacon Nine has been refitted. Your Charts were kept and hulls refunded."
+                    .to_owned(),
+            );
+        }
 
         if let Some(saved_at) = saved_at {
             let elapsed = now_unix.saturating_sub(saved_at);
@@ -1777,6 +1789,10 @@ impl App {
                 } else if self.session.dive.is_some() {
                     self.session.skip_dive(now);
                     self.dirty = true;
+                } else if self.session.refund_card.is_some() {
+                    self.session.refund_card = None;
+                    self.session.engine.clear_refund_card_shown();
+                    self.dirty = true;
                 } else if !self.session.boot_done(now) {
                     self.session.skip_boot();
                     self.dirty = true;
@@ -2094,6 +2110,7 @@ impl App {
                     .tutorial_nudge
                     .as_ref()
                     .and_then(|(text, until)| (now < *until).then_some(text.as_str())),
+                refund_card: self.session.refund_card.as_deref(),
             };
             terminal.draw(|frame| {
                 hits = render(frame, &ui);
@@ -2255,6 +2272,7 @@ mod tests {
             purchase_upgrades: 0,
             purchase_hulls: 0,
             last_purchase_toast: None,
+            refund_card: None,
             store,
             _lock: None,
         };
@@ -4463,5 +4481,92 @@ mod tests {
         let session = Session::start(&opts, 2_000).expect("start");
         // Live save must still be loadable.
         assert!(session.engine.view().total_ticks() > 0);
+    }
+
+    /// Dismissing the refund card clears the persisted flag so it never
+    /// reappears after save/reload.
+    #[test]
+    fn refund_card_dismiss_clears_persisted_flag() {
+        use crossterm::event::{Event as CrosstermEvent, KeyEvent, KeyModifiers};
+
+        let dir = tempfile::tempdir().expect("tempdir");
+
+        // Build a v2 save with hulls so migration sets refund_card_shown=true.
+        let mut state_value = serde_json::to_value(GameState::new()).unwrap();
+        let meta = state_value
+            .get_mut("meta")
+            .and_then(|v| v.as_object_mut())
+            .unwrap();
+        meta.insert("fathoms".into(), serde_json::Value::from(50u64));
+        meta.insert("era_fathoms".into(), serde_json::Value::from(50u64));
+        meta.insert("depth_m".into(), serde_json::Value::from(7_912u64));
+        meta.insert(
+            "hulls".into(),
+            serde_json::to_value(["auto_pulse", "ballast_recall"]).unwrap(),
+        );
+        let stats = meta
+            .get_mut("stats")
+            .and_then(|v| v.as_object_mut())
+            .unwrap();
+        stats.insert("descents".into(), serde_json::Value::from(3u64));
+
+        let mut envelope = serde_json::json!({
+            "format": "hadal-save",
+            "schema_version": 2,
+            "app_version": "0.2.0",
+            "saved_at_unix": 1_700_000_000,
+            "save_counter": 1,
+            "state": state_value,
+        });
+        let mut copy = envelope.clone();
+        if let Some(obj) = copy.as_object_mut() {
+            obj.remove("checksum");
+        }
+        let hash = hadal_core::hex_digest(&serde_json::to_vec(&copy).unwrap());
+        envelope["checksum"] = serde_json::Value::String(format!("sha256:{hash}"));
+
+        let save_path = dir.path().join("save.json");
+        std::fs::write(&save_path, serde_json::to_vec(&envelope).unwrap()).unwrap();
+
+        // Load through production migration chain.
+        let opts = options(dir.path());
+        let session = Session::start(&opts, 1_700_000_001).expect("start");
+        let mut app = App::new(session);
+
+        // Card must be shown after migration.
+        assert!(
+            app.session.refund_card.is_some(),
+            "refund card should be shown after v2→v3 migration"
+        );
+        assert!(
+            app.session.engine.view().refund_card_shown(),
+            "flag must be true on load"
+        );
+
+        // Dismiss the card via key event.
+        app.handle_event(
+            CrosstermEvent::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
+            Instant::now(),
+        );
+        assert!(app.session.refund_card.is_none(), "card must be dismissed");
+        assert!(
+            !app.session.engine.view().refund_card_shown(),
+            "flag must be cleared after dismiss"
+        );
+
+        // Save and reload.
+        assert!(app.session.save_now(1_700_000_002), "save");
+        drop(app);
+
+        let session2 = Session::start(&opts, 1_700_000_003).expect("reload");
+        let app2 = App::new(session2);
+        assert!(
+            app2.session.refund_card.is_none(),
+            "card must not reappear after save/reload"
+        );
+        assert!(
+            !app2.session.engine.view().refund_card_shown(),
+            "flag must remain false after reload"
+        );
     }
 }

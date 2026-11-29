@@ -242,6 +242,8 @@ pub struct UiState<'a> {
     pub confirm_replay: bool,
     /// Nudge text for the coach status row (e.g. "PRESS SPACE").
     pub tutorial_nudge: Option<&'a str>,
+    /// One-time migration refund card text (shown once after v2→v3 load).
+    pub refund_card: Option<&'a str>,
 }
 
 impl<'a> UiState<'a> {
@@ -280,6 +282,7 @@ impl<'a> UiState<'a> {
             confirm_skip: false,
             confirm_replay: false,
             tutorial_nudge: None,
+            refund_card: None,
         }
     }
 
@@ -352,6 +355,11 @@ pub fn render(frame: &mut Frame, ui: &UiState<'_>) -> HitMap {
         && !matches!(ui.screen, Screen::Boot { .. })
     {
         render_offline_summary(frame, report, ui.palette, ui.ascii);
+    }
+    if let Some(text) = ui.refund_card
+        && matches!(ui.screen, Screen::Boot { .. })
+    {
+        render_refund_card(frame, text, ui.palette, ui.ascii);
     }
     if let Some(edit) = ui.edit {
         render_edit(frame, ui, edit);
@@ -841,6 +849,24 @@ fn render_offline_summary(
             &report.achievements.len().to_string(),
             palette,
         ),
+        Line::from(""),
+        Line::from(Span::styled(
+            "any key continues",
+            Style::new().fg(palette.dim),
+        )),
+    ];
+    frame.render_widget(
+        Paragraph::new(lines).style(Style::new().bg(palette.panel).fg(palette.text)),
+        inner,
+    );
+}
+
+fn render_refund_card(frame: &mut Frame, text: &str, palette: Palette, ascii: bool) {
+    let area = frame.area();
+    let inner = overlay_box(frame, area, 60, 5, palette, ascii, "REFIT COMPLETE");
+
+    let lines = vec![
+        Line::from(text.to_owned()),
         Line::from(""),
         Line::from(Span::styled(
             "any key continues",

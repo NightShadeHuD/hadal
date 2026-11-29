@@ -30,7 +30,7 @@ pub use paths::{
 /// Envelope format marker.
 pub const FORMAT_MARKER: &str = "hadal-save";
 /// Schema version this build writes and supports.
-pub const SUPPORTED_SCHEMA: u32 = 2;
+pub const SUPPORTED_SCHEMA: u32 = 3;
 /// Application version written into new envelopes.
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -683,6 +683,7 @@ mod tests {
     use tempfile::TempDir;
 
     use super::*;
+    use crate::decimal::Decimal;
     use crate::engine::{Action, BuyQuantity, Engine};
     use crate::save::config::{self, ColorDepth, Theme};
     use crate::save::lock::SaveLock;
@@ -781,7 +782,7 @@ mod tests {
         store.save(&sample_state(1), 10).unwrap();
         let path = store.paths().save();
         let mut value: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-        value["schema_version"] = json!(3);
+        value["schema_version"] = json!(4);
         let bytes = serde_json::to_vec(&value).unwrap();
         write_bytes(&path, &bytes);
 
@@ -790,8 +791,8 @@ mod tests {
             matches!(
                 err,
                 SaveError::FutureSchema {
-                    found: 3,
-                    supported: 2
+                    found: 4,
+                    supported: 3
                 }
             ),
             "{err:?}"
@@ -1026,7 +1027,56 @@ mod tests {
         let mut store = SaveStore::with_migrations(dir.path(), chain);
         let loaded = store.load(50).unwrap();
         assert_eq!(loaded.state.meta.era_fathoms, 7);
+        // Full chain: 0→1→2→3. v2→v3 resets tutorial based on descents (0).
+        assert!(!loaded.state.meta.tutorial.completed);
+        assert_eq!(loaded.state.meta.tutorial.step, 1);
+    }
+
+    #[test]
+    fn test_v2_to_v3_migration_refunds_and_resets() {
+        // Build a v2 envelope with some hulls and descents.
+        let mut v2 = v1_envelope(10);
+        // Upgrade schema to v2.
+        v2["schema_version"] = json!(2);
+        // Add hulls and descents.
+        let state = v2.get_mut("state").unwrap().as_object_mut().unwrap();
+        let meta = state.get_mut("meta").unwrap().as_object_mut().unwrap();
+        meta.insert(
+            "hulls".to_owned(),
+            json!(["auto_pulse", "ballast_recall", "deep_memory"]),
+        );
+        meta.get_mut("stats")
+            .unwrap()
+            .as_object_mut()
+            .unwrap()
+            .insert("descents".to_owned(), json!(3));
+        // Recompute checksum after modifying the envelope.
+        v2["checksum"] = Value::String(canonical_checksum(&v2));
+
+        let dir = tempdir();
+        write_bytes(
+            &dir.path().join("save.json"),
+            &serde_json::to_vec(&v2).unwrap(),
+        );
+        let mut store = SaveStore::new(dir.path()); // production chain: 1→2→3
+        let loaded = store.load(50).unwrap();
+
+        // Charts kept (era_fathoms preserved).
+        assert_eq!(loaded.state.meta.era_fathoms, 10);
+        // Refund: auto_pulse(1) + ballast_recall(2) + deep_memory(8) = 11.
+        // Fathoms = old_fathoms(10) + refund(11) = 21.
+        assert_eq!(loaded.state.meta.fathoms, 21);
+        // Hulls refunded (empty).
+        assert!(loaded.state.meta.hulls.is_empty());
+        // Descents ≥ 1, so tutorial is complete.
         assert!(loaded.state.meta.tutorial.completed);
+        // Refund card shown flag set.
+        assert!(loaded.state.meta.refund_card_shown);
+        // Run is fresh.
+        assert_eq!(loaded.state.run.echo, Decimal::ZERO);
+        assert!(loaded.state.run.generators.iter().all(|&g| g == 0));
+        // Depth reset to 0.
+        assert_eq!(loaded.state.meta.depth_m, 0);
     }
 
     fn v1_envelope(era: u32) -> Value {
@@ -1059,7 +1109,10 @@ mod tests {
         );
         let mut store = SaveStore::new(dir.path());
         let loaded = store.load(20).unwrap();
-        assert!(loaded.state.meta.tutorial.completed);
+        // v1→v2 adds tutorial (completed=true); v2→v3 resets tutorial based on descents.
+        // Since descents=0, tutorial is step 1, not completed.
+        assert!(!loaded.state.meta.tutorial.completed);
+        assert_eq!(loaded.state.meta.tutorial.step, 1);
         assert!(!loaded.state.meta.tutorial.skipped);
         assert_eq!(loaded.state.meta.era_fathoms, 5);
 
@@ -1077,7 +1130,7 @@ mod tests {
         let value: Value =
             serde_json::from_slice(&std::fs::read(store.paths().save()).unwrap()).unwrap();
         assert_eq!(value["schema_version"], json!(SUPPORTED_SCHEMA));
-        assert_eq!(SUPPORTED_SCHEMA, 2);
+        assert_eq!(SUPPORTED_SCHEMA, 3);
     }
 
     #[test]

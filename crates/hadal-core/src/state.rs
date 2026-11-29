@@ -106,6 +106,9 @@ pub struct MetaState {
     #[serde(default)]
     pub(crate) tutorial: TutorialState,
     pub(crate) stats: Stats,
+    /// Set to true after the v2→v3 migration refund card is shown.
+    #[serde(default)]
+    pub(crate) refund_card_shown: bool,
 }
 
 /// Per-run state that resets on Descent.
@@ -167,6 +170,7 @@ impl GameState {
                 bands_seen: [false; 6],
                 tutorial: TutorialState::new(),
                 stats: Stats::default(),
+                refund_card_shown: false,
             },
             run: RunState::fresh(),
         }
@@ -198,6 +202,7 @@ mod tests {
         assert!(state.meta.logs.contains(&LogId::Boot));
         assert_eq!(state.meta.bands_seen, [false; 6]);
         assert_eq!(state.meta.stats, Stats::default());
+        assert!(!state.meta.refund_card_shown);
 
         assert!(state.run.echo.is_zero());
         assert!(state.run.peak_echo.is_zero());

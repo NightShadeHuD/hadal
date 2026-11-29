@@ -362,4 +362,9 @@ impl StateView<'_> {
     pub fn achievement_count(&self) -> usize {
         self.state.meta.achievements.len()
     }
+
+    /// Whether the v2→v3 migration refund card should be shown on load.
+    pub fn refund_card_shown(&self) -> bool {
+        self.state.meta.refund_card_shown
+    }
 }

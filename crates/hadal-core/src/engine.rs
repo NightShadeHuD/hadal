@@ -913,6 +913,14 @@ impl Engine {
             }
         }
     }
+
+    /// Clear the v2→v3 migration refund-card-shown flag.
+    ///
+    /// Called when the player dismisses the card so it does not reappear after
+    /// save/reload.
+    pub fn clear_refund_card_shown(&mut self) {
+        self.state.meta.refund_card_shown = false;
+    }
 }
 
 impl Default for Engine {
@@ -2355,7 +2363,7 @@ mod tests {
         );
         assert_eq!(
             a.state_hash(),
-            "1bec052fe29b7f6085a17a2f59b47679fb775c5141169b804329eb476ac84dee"
+            "f8c20de92f74335389c47fd13f5cb1ae03f3747f0637c5a9cc53d511b944863a"
         );
     }
 
@@ -2368,7 +2376,7 @@ mod tests {
         assert_eq!(a.state_hash(), b.state_hash());
         assert_eq!(
             a.state_hash(),
-            "89bca914158ef0cf8e547cf2ea1fae01f3ac278ea19a909d84f0a6d174a4f049"
+            "2d1122f6f5333f282fb057dab16f252ebd3bff4e772bd530c6cef262573dd6a2"
         );
     }
 
