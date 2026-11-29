@@ -179,7 +179,7 @@ Sonar, Descent, Archive, System, Boot, Dive (animation). Tabs: SONAR, DESCENT, A
 - Old save with hulls: Charts kept and refunded correctly, run is fresh, tutorial: complete if save had ≥1 Descent, else step 1
 - `headless_tests::verify_accepts_v2_envelope` still passes
 - `headless_tests::verify_rejects_future_schema` still passes
-- **One-fresh-reviewer gate:** PASS — files changed: `save/mod.rs` (schema bump), `save/migrate.rs` (migration), `state.rs` (new field), `app.rs` (banner). No text/docs/rename-only; all functional.
+**Reviewer:** one fresh reviewer, never the author, gets only the diff, this job's acceptance, the test output and the GAME-DESIGN.md sections listed above; the job is done only when it answers PASS.
 
 **Must not touch:** carrier/fragment/Reach/tuning-removal-from-engine logic (that comes later); hull tree (still exists as data, just not used for M1 gameplay).
 
@@ -222,7 +222,7 @@ Sonar, Descent, Archive, System, Boot, Dive (animation). Tabs: SONAR, DESCENT, A
 - `input::tests::maps_every_phase_one_binding` still passes (tuning key freed)
 - Tutorial no longer has a tuning step
 - Sim active profile still works without tuning
-- **One-fresh-reviewer gate:** PASS — files changed: `engine.rs` (remove tuning action/method/event), `state.rs` (remove tuned_band/tuned_since_change/bands_seen), `ids.rs` (convert FragmentAlphabet enum to fragment alphabet constant), `tables.rs` (remove CARRIER_MATCH_MULT), `tutorial.rs` (remove Tune step/TuneStrip target), `render/mod.rs` (remove tuning strip), `golden.rs` (remove tuning snapshots), `sim/lib.rs` (remove tune calls). No text/docs/rename-only; all functional.
+**Reviewer:** one fresh reviewer, never the author, gets only the diff, this job's acceptance, the test output and the GAME-DESIGN.md sections listed above; the job is done only when it answers PASS.
 
 **Must not touch:** fragment system (M2); fragment alphabet cycling (may stay as a display-only mechanic for the Reach).
 
@@ -251,7 +251,7 @@ Sonar, Descent, Archive, System, Boot, Dive (animation). Tabs: SONAR, DESCENT, A
 - `cargo clippy -p hadal -p hadal-core -p hadal-sim --all-targets -- -D warnings`
 - New upgrades appear in CHAIN tab with correct costs and unlock conditions
 - Power supply system works: taps add to supply, fraction shows correctly
-- **One-fresh-reviewer gate:** PASS — files changed: `ids.rs` (new UpgradeId variants), `tables.rs` (4 new upgrades + 4 power sources), `engine.rs` (upgrade effects), `render/sonar.rs` (power rows). No text/docs/rename-only; all functional.
+**Reviewer:** one fresh reviewer, never the author, gets only the diff, this job's acceptance, the test output and the GAME-DESIGN.md sections listed above; the job is done only when it answers PASS.
 
 **Must not touch:** carrier/Reach/jump beyond defaults/placeholders.
 
@@ -282,7 +282,7 @@ Sonar, Descent, Archive, System, Boot, Dive (animation). Tabs: SONAR, DESCENT, A
 - Power rows in BEACON panel with costs and supply values
 - Solar Wing unlocks when draw reaches 90% of supply
 - Golden: `golden::beacon_power_80x24` at step 0 (fresh save with power rows visible, not `sonar_graphical_80x24`)
-- **One-fresh-reviewer gate:** PASS — files changed: `state.rs` (no new fields), `engine.rs` (power calc), `view.rs` (power methods), `render/sonar.rs` (power rows). No text/docs/rename-only; all functional.
+**Reviewer:** one fresh reviewer, never the author, gets only the diff, this job's acceptance, the test output and the GAME-DESIGN.md sections listed above; the job is done only when it answers PASS.
 
 **Must not touch:** Reach/drones/sorties (M3).
 
@@ -313,7 +313,7 @@ Sonar, Descent, Archive, System, Boot, Dive (animation). Tabs: SONAR, DESCENT, A
 - `cargo clippy -p hadal -p hadal-core -p hadal-sim --all-targets -- -D warnings`
 - Tutorial steps 1–5 complete correctly (SPACE → ↑/↓+Enter on Dish → buy Dishes until POWER amber → ↑/↓+Enter on Solar Wing → Tab 2+↑/↓+Enter on Impedance Match)
 - Coach highlights correct UI elements
-- **One-fresh-reviewer gate:** PASS — files changed: `tutorial.rs` (rewrite steps 1-5, remove Tune), `engine.rs` (tutorial satisfaction), `golden.rs` (coach snapshots), `input/keymap.rs` (new keymap). No text/docs/rename-only; all functional.
+**Reviewer:** one fresh reviewer, never the author, gets only the diff, this job's acceptance, the test output and the GAME-DESIGN.md sections listed above; the job is done only when it answers PASS.
 
 **Must not touch:** M2–M4 tutorial steps (done later).
 
@@ -390,7 +390,7 @@ Sonar, Descent, Archive, System, Boot, Dive (animation). Tabs: SONAR, DESCENT, A
 - Feedback displayed correctly with ● and ○
 - Reward paid on correct decode
 - New word added to Lexicon
-- **One-fresh-reviewer gate:** PASS — files changed: `state.rs` (fragment state), `engine.rs` (fragment timer/decode), `ids.rs` (glyph IDs), `tables.rs` (fragment constants), `render/` (banner/modal), `input.rs` (`r` key). No text/docs/rename-only; all functional.
+**Reviewer:** one fresh reviewer, never the author, gets only the diff, this job's acceptance, the test output and the GAME-DESIGN.md sections listed above; the job is done only when it answers PASS.
 
 **Must not touch:** M3 Reach mechanics; M4 jump/refits.
 
@@ -415,7 +415,7 @@ Sonar, Descent, Archive, System, Boot, Dive (animation). Tabs: SONAR, DESCENT, A
 - 40 words present with glyph strings and meanings
 - Lexicon bonus correctly applied to listener output
 - Word length increases at correct sector thresholds
-- **One-fresh-reviewer gate:** PASS — files changed: `content/` (word table), `engine.rs` (Lexicon bonus), `view.rs` (lexicon_bonus method). No text/docs/rename-only; all functional.
+**Reviewer:** one fresh reviewer, never the author, gets only the diff, this job's acceptance, the test output and the GAME-DESIGN.md sections listed above; the job is done only when it answers PASS.
 
 **Must not touch:** M3 Reach; M4 transmissions.
 
@@ -438,7 +438,7 @@ Sonar, Descent, Archive, System, Boot, Dive (animation). Tabs: SONAR, DESCENT, A
 - `cargo clippy -p hadal -p hadal-core -p hadal-sim --all-targets -- -D warnings`
 - Strays banked correctly during time away
 - Strays visible and solvable in LEXICON tab
-- **One-fresh-reviewer gate:** PASS — files changed: `offline.rs` (stray bank), `state.rs` (strays list), `render/` (LEXICON tab). No text/docs/rename-only; all functional.
+**Reviewer:** one fresh reviewer, never the author, gets only the diff, this job's acceptance, the test output and the GAME-DESIGN.md sections listed above; the job is done only when it answers PASS.
 
 **Must not touch:** M3; M4.
 
@@ -459,7 +459,7 @@ Sonar, Descent, Archive, System, Boot, Dive (animation). Tabs: SONAR, DESCENT, A
 - `cargo clippy -p hadal -p hadal-core -p hadal-sim --all-targets -- -D warnings`
 - Repeated glyph scoring correct: each answer glyph matches at most one guess glyph
 - Sim solver deterministic: same output every run
-- **One-fresh-reviewer gate:** PASS — files changed: `engine.rs` (decode scoring), `sim/lib.rs` (deterministic solver). No text/docs/rename-only; all functional.
+**Reviewer:** one fresh reviewer, never the author, gets only the diff, this job's acceptance, the test output and the GAME-DESIGN.md sections listed above; the job is done only when it answers PASS.
 
 **Must not touch:** M3; M4.
 
@@ -489,17 +489,17 @@ Sonar, Descent, Archive, System, Boot, Dive (animation). Tabs: SONAR, DESCENT, A
 - Drone Bay unlocks at 3 Phased Arrays
 - Drone build correctly with escalating cost
 - Sorties launch and auto-relaunch
-- **One-fresh-reviewer gate:** PASS — files changed: `state.rs` (drone state), `engine.rs` (build/launch), `render/` (REACH tab), `input.rs` (`b`/`l` keys). No text/docs/rename-only; all functional.
+**Reviewer:** one fresh reviewer, never the author, gets only the diff, this job's acceptance, the test output and the GAME-DESIGN.md sections listed above; the job is done only when it answers PASS.
 
 **Must not touch:** M4 jump/refits; M5 Fallen Beacons/relics.
 
-#### M3-J2: Segments and fight mechanics
+#### M3-J2: Waypoints and fight mechanics
 
 **What it builds:**
 - Reach wall: sectors numbered from 1, each with 10 waypoints (§7.1).
-- Segment interference: `1,000 × 1.34^(s-1) × (1 + 0.08 × (j-1))`.
-- Segment radiation: `4 × 1.27^(s-1)`.
-- Segment 10 is a Fallen Beacon hulk (×3 interference).
+- Waypoint interference: `1,000 × 1.34^(s-1) × (1 + 0.08 × (j-1))`.
+- Waypoint radiation: `4 × 1.27^(s-1)`.
+- **Waypoint 10 of every sector is a derelict hulk (×3 interference); every 5th sector's hulk is a Fallen Beacon (×6).** M3 builds the ×6 interference numbers for every 5th sector's hulk because the M3 sim band "sector 10 at 30–60 min" was modelled with them. The Fallen Beacons' names, lines, art, relics and grudges stay in M5. M4-J1's banked Charts from those hulks (sector 5+) then rest on M3's hulks.
 - Fight tick: sortie surveys waypoint; if interference reaches 0, waypoint cleared; otherwise irradiates sortie.
 - When shielding reaches 0: half drones lost, rest come home damaged and wait 10 s.
 
@@ -507,16 +507,17 @@ Sonar, Descent, Archive, System, Boot, Dive (animation). Tabs: SONAR, DESCENT, A
 - `crates/hadal-core/src/state.rs` — Reach state in RunState (current sector, waypoint, interference, survey, radiation)
 - `crates/hadal-core/src/engine.rs` — fight tick logic
 - `crates/hadal-core/src/content/tables.rs` — Reach constants
-- `crates/hadal-tui/src/render/` — REACH tab, sonar scope rendering
+- `crates/hadal-tui/src/render/` — REACH tab, the Reach map
 
 **Acceptance:**
 - `cargo test -p hadal` passes
 - `cargo test -p hadal-core --lib` passes
 - `cargo test -p hadal-sim` passes
 - `cargo clippy -p hadal -p hadal-core -p hadal-sim --all-targets -- -D warnings`
-- Segment interference and radiation formulas correct
+- Waypoint interference and radiation formulas correct
 - Sorties take damage and lose drones on shielding loss
-- **One-fresh-reviewer gate:** PASS — files changed: `state.rs` (Reach state), `engine.rs` (fight tick), `tables.rs` (Reach constants), `render/` (REACH tab). No text/docs/rename-only; all functional.
+- **Acceptance test:** sector 5's waypoint 10 has 6× the base interference of a normal waypoint 1 in that sector ×1.72 (its j factor); sector 4's waypoint 10 has 3×.
+**Reviewer:** one fresh reviewer, never the author, gets only the diff, this job's acceptance, the test output and the GAME-DESIGN.md sections listed above; the job is done only when it answers PASS.
 
 **Must not touch:** M4 jump; M5 Fallen Beacons.
 
@@ -543,7 +544,7 @@ Sonar, Descent, Archive, System, Boot, Dive (animation). Tabs: SONAR, DESCENT, A
 - Gear purchasable and effective
 - Holding back triggers after 3 losses
 - Distance display correct (FIX LOST beyond sector 40)
-- **One-fresh-reviewer gate:** PASS — files changed: `state.rs` (salvage/gear), `engine.rs` (rewards/gear/holding back), `view.rs` (distance display), `render/` (gear UI). No text/docs/rename-only; all functional.
+**Reviewer:** one fresh reviewer, never the author, gets only the diff, this job's acceptance, the test output and the GAME-DESIGN.md sections listed above; the job is done only when it answers PASS.
 
 **Must not touch:** M4 jump; M5 Fallen Beacons/expeditions.
 
@@ -551,7 +552,7 @@ Sonar, Descent, Archive, System, Boot, Dive (animation). Tabs: SONAR, DESCENT, A
 
 **What it builds:**
 - Drone Bay 5-12 min.
-- Site 10 at 30-60 min.
+- sector 10 at 30-60 min.
 
 **Files touched:**
 - `crates/hadal-sim/src/lib.rs` — add M3 bands
@@ -560,8 +561,8 @@ Sonar, Descent, Archive, System, Boot, Dive (animation). Tabs: SONAR, DESCENT, A
 - `cargo test -p hadal-core --release --test pacing -- --nocapture` passes
 - `cargo test -p hadal-sim` passes
 - Drone Bay 5-12 min in active sim
-- Site 10 at 30-60 min in active sim
-- **One-fresh-reviewer gate:** PASS — files changed: `sim/lib.rs` (M3 bands). No text/docs/rename-only; all functional.
+- sector 10 at 30-60 min in active sim
+**Reviewer:** one fresh reviewer, never the author, gets only the diff, this job's acceptance, the test output and the GAME-DESIGN.md sections listed above; the job is done only when it answers PASS.
 
 ### M4: Jump (new Jump, banked Charts, Drift, refits, Retention, advisor, splits, tutorial 1–17, second Jump)
 
@@ -592,7 +593,7 @@ Sonar, Descent, Archive, System, Boot, Dive (animation). Tabs: SONAR, DESCENT, A
 - Chart gain includes Drift multiplier
 - Jump confirmation shows correct scope and gains
 - Advisor shows Charts/min and PEAKED message
-- **One-fresh-reviewer gate:** PASS — files changed: `state.rs` (Drift/banked Charts), `engine.rs` (do_jump/Drift/advisor), `view.rs` (drift/bank_charts/jump_advisor), `render/jump.rs` (new screen), `render/` (JUMP tab). No text/docs/rename-only; all functional.
+**Reviewer:** one fresh reviewer, never the author, gets only the diff, this job's acceptance, the test output and the GAME-DESIGN.md sections listed above; the job is done only when it answers PASS.
 
 **Must not touch:** M5 Fallen Beacons/relics/expeditions; M6 modes/space weather; M7 protocols (UI only, logic from M3).
 
@@ -620,7 +621,7 @@ Sonar, Descent, Archive, System, Boot, Dive (animation). Tabs: SONAR, DESCENT, A
 - All 12 refits purchasable with correct costs
 - Retention keeps upgrades across Jump
 - Refit effects apply correctly on new run
-- **One-fresh-reviewer gate:** PASS — files changed: `ids.rs` (refit IDs), `tables.rs` (refit definitions), `engine.rs` (refit effects), `state.rs` (refits in MetaState), `render/` (REFITS tab), `input.rs` (refit buy keys). No text/docs/rename-only; all functional.
+**Reviewer:** one fresh reviewer, never the author, gets only the diff, this job's acceptance, the test output and the GAME-DESIGN.md sections listed above; the job is done only when it answers PASS.
 
 **Must not touch:** M5 Fallen Beacons; M6 modes.
 
@@ -659,7 +660,7 @@ Sonar, Descent, Archive, System, Boot, Dive (animation). Tabs: SONAR, DESCENT, A
 - All 17 steps complete correctly
 - Coach highlights correct UI elements
 - Skip and replay work
-- **One-fresh-reviewer gate:** PASS — files changed: `tutorial.rs` (full 17-step tutorial), `engine.rs` (tutorial step satisfaction), `golden.rs` (tutorial coach snapshots). No text/docs/rename-only; all functional.
+**Reviewer:** one fresh reviewer, never the author, gets only the diff, this job's acceptance, the test output and the GAME-DESIGN.md sections listed above; the job is done only when it answers PASS.
 
 #### M4-J4: Splits only
 
@@ -679,7 +680,7 @@ Sonar, Descent, Archive, System, Boot, Dive (animation). Tabs: SONAR, DESCENT, A
 - `cargo test -p hadal-sim` passes
 - `cargo clippy -p hadal -p hadal-core -p hadal-sim --all-targets -- -D warnings`
 - Splits display correctly vs best run
-- **One-fresh-reviewer gate:** PASS — files changed: `engine.rs` (split tracking), `state.rs` (split state), `render/` (split display). No text/docs/rename-only; all functional.
+**Reviewer:** one fresh reviewer, never the author, gets only the diff, this job's acceptance, the test output and the GAME-DESIGN.md sections listed above; the job is done only when it answers PASS.
 
 #### M4-J5: Second Jump
 
@@ -697,7 +698,7 @@ Sonar, Descent, Archive, System, Boot, Dive (animation). Tabs: SONAR, DESCENT, A
 - `cargo clippy -p hadal -p hadal-core -p hadal-sim --all-targets -- -D warnings`
 - `cargo test -p hadal-core --release --test pacing -- --nocapture` passes
 - Fresh save: player can complete first run and second Jump
-- **One-fresh-reviewer gate:** PASS — files changed: `app.rs` (vertical slice flow), `golden.rs` (vertical slice snapshots). No text/docs/rename-only; all functional.
+**Reviewer:** one fresh reviewer, never the author, gets only the diff, this job's acceptance, the test output and the GAME-DESIGN.md sections listed above; the job is done only when it answers PASS.
 
 ---
 
