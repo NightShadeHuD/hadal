@@ -18,7 +18,7 @@ expression: "draw(100, 30, &ui)"
 │  AUTO-BUY Sonar Mast  ON                                                                         │
 │  AUTO-BUY Tidal Core  ON                                                                         │
 │  TUTORIAL             UNAVAILABLE                                                                │
-│HULLS: auto-pulse · tuned ballast · chain automator · governor OFF                                │
+│HULLS: auto-pulse · chain automator · governor OFF                                                │
 │NOTE   settings apply live and save to config.json immediately                                    │
 │NOTE   --color from the command line is a session-only override                                   │
 │                                                                                                  │

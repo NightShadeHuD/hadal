@@ -19,9 +19,9 @@ pub const MISSION: &[&str] = &[
     "more than thirty years. The station went quiet, but the signal",
     "never stopped. You are Operator 7, sent to wake K-9 and answer it.",
     "Echo is your currency. Pulse the capacitor, buy generators, and",
-    "tune the bands. Matching the Carrier multiplies all output by 1.5.",
-    "A Descent clears Echo, generators, upgrades, and tuning. Your",
-    "Fathoms, hulls, depth, and logs remain. The Carrier counts. Descend.",
+    "listen to the bands. A Descent clears Echo, generators, and",
+    "upgrades. Your Fathoms, hulls, depth, and logs remain. The Carrier",
+    "counts. Descend.",
 ];
 /// Persistent mission line shown in the mission strip after tutorial.
 /// Used by the 1-row MISSION band under the tabs (<=70 ASCII).
@@ -42,18 +42,12 @@ pub fn log_text(id: LogId) -> &'static str {
         LogId::FirstHydro => {
             "The first hydrophone lowers into the dark and begins to drink the carrier."
         }
-        LogId::CarrierLock => {
-            "The carrier holds a band long enough to be a word. You write it down."
-        }
         LogId::FirstDescent => "BALLAST RELEASED. K-9 SINKS THROUGH ITS OWN SHADOW.",
         LogId::Depth9000 => {
             "NINE THOUSAND METRES. The pressure writes on the hull in a language you almost read."
         }
         LogId::Peak1e9 => "THE SIGNAL IS NO LONGER A SINGLE VOICE.",
         LogId::Fathoms100 => "A HUNDRED FATHOMS. Voss would have stopped here. You do not.",
-        LogId::AllBands => {
-            "Every band has been tuned. The carrier is not a distress call. It is a rehearsal."
-        }
         LogId::AutoPulse => "The station pulses without you now. It has learned the rhythm.",
     }
 }

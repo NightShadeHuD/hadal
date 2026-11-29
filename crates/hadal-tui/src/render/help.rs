@@ -126,7 +126,6 @@ pub fn help_lines(ui: &UiState<'_>) -> Vec<Line<'static>> {
         l("  Echo is this run's currency; generators produce it continuously."),
         l("  SPACE pulses the capacitor: 10 s of production per full pulse."),
         l("  h/H buy Hydrophones; d/D, m/M, c/C buy higher tiers."),
-        l("  f tunes bands; matching the carrier is worth ×1.5."),
         l("  Descent at 1.00M Peak Echo turns the run into Fathoms."),
         blank(),
         section("WHAT TO DO NOW", p),
@@ -135,7 +134,7 @@ pub fn help_lines(ui: &UiState<'_>) -> Vec<Line<'static>> {
         section("CONTROLS", p),
         l("  GLOBAL   1-4 tabs  Tab cycle  ? help  Esc back"),
         l("           Ctrl+S save  q quit"),
-        l("  SONAR    Space pulse  f tune  h/H d/D m/M c/C buy"),
+        l("  SONAR    Space pulse  h/H d/D m/M c/C buy"),
         l("           u chain  arrows focus  Enter buy"),
         l("  DESCENT  arrows focus  Enter buy  p then y descend"),
         l("           +/- governor"),
@@ -168,7 +167,6 @@ pub fn help_lines(ui: &UiState<'_>) -> Vec<Line<'static>> {
         l("  Peak         Highest Echo balance this run; Descent checks it."),
         l("  Pulse        SPACE converts 10 s of current production into Echo."),
         l("  Carrier      The repeating frequency band K-9 is receiving."),
-        l("  Tune         f selects a band; matching the carrier is worth ×1.5."),
         l("  Generator    A producer bought with Echo; costs rise per unit."),
         l("  Signal Chain One-time upgrades bought with Echo; reset by Descent."),
         l("  Descent      Reset at 1.00M Peak to earn Fathoms and sink 500 m."),
@@ -192,7 +190,7 @@ pub fn help_lines(ui: &UiState<'_>) -> Vec<Line<'static>> {
             if step.chapter != ch.number {
                 continue;
             }
-            ref_lines.push(line(&format!("  {:02}/13  {}", i + 1, step.title), p));
+            ref_lines.push(line(&format!("  {:02}/12  {}", i + 1, step.title), p));
             for w in wrap_line(step.instruction, 70) {
                 ref_lines.push(line(&format!("    {w}"), p));
             }
@@ -330,7 +328,6 @@ mod tests {
             "Peak",
             "Pulse",
             "Carrier",
-            "Tune",
             "Generator",
             "Signal Chain",
             "Descent",
@@ -480,7 +477,7 @@ mod tests {
             .map(|l| l.to_string())
             .collect::<Vec<_>>()
             .join("\n");
-        assert!(text.contains("  01/13  "), "missing 01/13 marker");
-        assert!(text.contains("  13/13  "), "missing 13/13 marker");
+        assert!(text.contains("  01/12  "), "missing 01/12 marker");
+        assert!(text.contains("  12/12  "), "missing 12/12 marker");
     }
 }

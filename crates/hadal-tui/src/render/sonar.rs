@@ -282,26 +282,6 @@ fn render_right(
         render_capacitor(frame, rows[2], ui, g);
         render_next(frame, rows[3], ui, g);
         render_peak_fathom(frame, rows[4], ui);
-        // Post-tutorial the column is one row taller; use the spare row.
-        if area.height > 7 {
-            let status = Rect::new(area.x, area.y.saturating_add(7), area.width, 1);
-            let label = if ui.view.carrier_matched() {
-                "SIGNAL TUNED"
-            } else {
-                "SIGNAL LOCKED"
-            };
-            frame.render_widget(
-                Paragraph::new(Line::from(Span::styled(
-                    label.to_owned(),
-                    if ui.view.carrier_matched() {
-                        Style::new().fg(ui.palette.accent)
-                    } else {
-                        dim(ui.palette)
-                    },
-                ))),
-                status,
-            );
-        }
         RightHits {
             pulse: rows[2],
             peak: rows[4],
@@ -447,11 +427,10 @@ fn set_tutorial_target(
     gen_rect: Rect,
     footer: Rect,
 ) {
-    let wave_rect = hits.wave;
+    let _wave_rect = hits.wave;
     let chain_title = Rect::new(chain.x, chain.y, chain.width, 1);
     hits.tutorial_target = match ui.coach_target() {
         Some(TutorialTarget::PulseBar) => Some(top.pulse),
-        Some(TutorialTarget::TuneStrip) => wave_rect,
         Some(TutorialTarget::PeakReadout) => Some(top.peak),
         Some(TutorialTarget::ChainPanel) => Some(Rect::new(
             chain_title.x,
@@ -830,7 +809,7 @@ fn render_footer(frame: &mut Frame, area: Rect, ui: &UiState<'_>) {
     let p = ui.palette;
     frame.render_widget(
         Paragraph::new(Line::from(vec![
-            Span::styled("SPACE pulse  f tune  u chain  2 descent  ", text(p)),
+            Span::styled("SPACE pulse  u chain  2 descent  ", text(p)),
             coach::help_span(ui, p),
             Span::styled("  Ctrl+S save  q quit", text(p)),
         ])),

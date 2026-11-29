@@ -1079,6 +1079,55 @@ mod tests {
         assert_eq!(loaded.state.meta.depth_m, 0);
     }
 
+    #[test]
+    fn test_v2_to_v3_migration_refunds_tuned_ballast_and_strips_old_fields() {
+        // Build a v2 envelope that includes TunedBallast and the old
+        // bands_seen / bands_matched fields.
+        let mut v2 = v1_envelope(10);
+        v2["schema_version"] = json!(2);
+        let state = v2.get_mut("state").unwrap().as_object_mut().unwrap();
+        let meta = state.get_mut("meta").unwrap().as_object_mut().unwrap();
+        meta.insert(
+            "hulls".to_owned(),
+            json!(["auto_pulse", "tuned_ballast", "ballast_governor"]),
+        );
+        meta.get_mut("stats")
+            .unwrap()
+            .as_object_mut()
+            .unwrap()
+            .insert("descents".to_owned(), json!(0));
+        // Insert the old v2 fields that were removed in v3.
+        meta.insert(
+            "bands_seen".to_owned(),
+            json!([true, false, false, false, false, false]),
+        );
+        meta.get_mut("stats")
+            .unwrap()
+            .as_object_mut()
+            .unwrap()
+            .insert("bands_matched".to_owned(), json!(42));
+        v2["checksum"] = Value::String(canonical_checksum(&v2));
+
+        let dir = tempdir();
+        write_bytes(
+            &dir.path().join("save.json"),
+            &serde_json::to_vec(&v2).unwrap(),
+        );
+        let mut store = SaveStore::new(dir.path());
+        let loaded = store.load(50).unwrap();
+
+        // TunedBallast refund: auto_pulse(1) + tuned_ballast(3) + ballast_governor(25) = 29.
+        // Fathoms = old_fathoms(10) + refund(29) = 39.
+        assert_eq!(loaded.state.meta.fathoms, 39);
+        // Hulls refunded (empty).
+        assert!(loaded.state.meta.hulls.is_empty());
+        // Descents = 0, so tutorial is not completed (step 1).
+        assert!(!loaded.state.meta.tutorial.completed);
+        assert_eq!(loaded.state.meta.tutorial.step, 1);
+        // Old fields stripped by migration — no unknown-field error.
+        assert!(loaded.state.meta.refund_card_shown);
+    }
+
     fn v1_envelope(era: u32) -> Value {
         let state = sample_state(era);
         let mut state_value = serde_json::to_value(&state).unwrap();
@@ -1496,7 +1545,6 @@ mod tests {
         let mut engine = Engine::new();
         engine.state.meta.era_fathoms = 12;
         engine.state.run.generators = [5, 2, 0, 0];
-        engine.apply(Action::SetTuning { band: 2 }).unwrap();
         engine
             .apply(Action::BuyGenerator {
                 id: GeneratorId::Hydrophone,

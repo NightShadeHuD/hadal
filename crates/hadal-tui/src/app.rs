@@ -701,10 +701,6 @@ impl Session {
                     self.anim.pulse_started = Some(now);
                 }
             }
-            Command::TuneNext => {
-                let next = (self.engine.view().tuned_band() + 1) % 6;
-                let _ = self.engine.apply(Action::SetTuning { band: next });
-            }
             Command::Buy(id, quantity) => {
                 if self
                     .engine
@@ -875,7 +871,6 @@ impl Session {
                     "u"
                 }
             }
-            TutorialStepId::Tune => "f",
             TutorialStepId::Peak => {
                 if self.engine.view().can_descend() {
                     "2"
@@ -929,7 +924,6 @@ impl Session {
                     }
                     TutorialStepId::Drifter => "drifter online",
                     TutorialStepId::Upgrade => "impedance ×2",
-                    TutorialStepId::Tune => "carrier matched ×1.5",
                     TutorialStepId::Peak => "threshold reached",
                     TutorialStepId::Descend => "Fathoms are permanent",
                     TutorialStepId::Hull => "Auto-Pulse online",
@@ -2299,7 +2293,7 @@ mod tests {
         assert!(session.demo);
         assert!(session.save_now(2_000));
         assert!(!SavePaths::new(dir.path()).save().exists());
-        assert_eq!(session.engine.view().hull_count(), 15);
+        assert_eq!(session.engine.view().hull_count(), 14);
         assert_eq!(session.screen(Instant::now()), Screen::Sonar);
         assert!(session.engine.tutorial().completed);
         let _ = session.apply_command(Command::Pulse, 2_000);
@@ -2945,34 +2939,11 @@ mod tests {
         assert!(h.view().generator_unlocked(GeneratorId::Drifter));
         h.key(KeyCode::Char('d'));
         assert_eq!(h.view().generator_owned(GeneratorId::Drifter), 1);
-        let bands_before = h.view().bands_matched();
         h.key(KeyCode::Char('u'));
         assert_eq!(h.app.session.focus, Focus::Upgrade(0));
         h.key(KeyCode::Enter);
         assert!(h.view().upgrade_owned(UpgradeId::ImpedanceMatch));
         eprintln!("step 3 upgrade: gap_echo={gap_echo:?} drifter=1 impedance=owned");
-
-        // Tune: leave the initial match, then cycle to the carrier.
-        h.key(KeyCode::Char('f'));
-        for _ in 0..6 {
-            if h.view().carrier_matched() {
-                break;
-            }
-            h.key(KeyCode::Char('f'));
-        }
-        assert!(h.view().carrier_matched(), "tuned to carrier");
-        assert!(
-            h.view().bands_matched() > bands_before,
-            "manual match recorded"
-        );
-        h.render();
-        assert!(h.text().contains("TUNED"));
-        eprintln!(
-            "step 4 tune: tuned={} carrier={} bands={}",
-            h.view().tuned_band(),
-            h.view().carrier_band(),
-            h.view().bands_matched()
-        );
 
         // Advance to the threshold through the loop's gap/tick path.
         let mut iterations = 0;
@@ -3418,19 +3389,14 @@ mod tests {
             "no-hydro objective"
         );
 
-        let mismatch = demo_with(|value| {
+        let _mismatch = demo_with(|value| {
             value["meta"]["stats"]["pulses_manual"] = serde_json::json!(1);
             value["run"]["charge_ticks"] = serde_json::json!(0);
             value["run"]["echo"] = serde_json::json!("0");
             value["run"]["generators"] = serde_json::json!([1, 0, 0, 0]);
             value["run"]["upgrades"] = serde_json::json!([]);
             value["run"]["carrier_band"] = serde_json::json!(2);
-            value["run"]["tuned_band"] = serde_json::json!(0);
         });
-        assert!(
-            draw_engine(&mismatch).contains("tune to CARRIER 03"),
-            "mismatch objective"
-        );
 
         let descend = demo_with(|value| {
             value["meta"]["stats"]["pulses_manual"] = serde_json::json!(1);
@@ -3439,7 +3405,6 @@ mod tests {
             value["run"]["generators"] = serde_json::json!([1, 0, 0, 0]);
             value["run"]["upgrades"] = serde_json::json!(["impedance_match"]);
             value["run"]["carrier_band"] = serde_json::json!(0);
-            value["run"]["tuned_band"] = serde_json::json!(0);
             value["run"]["peak_echo"] = serde_json::json!("5000000");
         });
         assert!(
@@ -3454,8 +3419,6 @@ mod tests {
                 "step": step,
                 "completed": false,
                 "skipped": false,
-                "seen_carrier_change": true,
-                "tuned_since_change": true,
                 "manual_opened": false,
                 "manual_closed": false,
                 "system_opened": false,
@@ -3475,7 +3438,7 @@ mod tests {
         h.key(KeyCode::Char('x'));
         h.render();
         let text = h.text();
-        assert!(text.contains("TUTORIAL 01/13"), "{text}");
+        assert!(text.contains("TUTORIAL 01/12"), "{text}");
         assert!(text.contains("▶ PULSE"), "pulse highlight: {text}");
         assert!(!text.contains("FIRST RUN"), "briefing must be gone");
 
@@ -3489,14 +3452,14 @@ mod tests {
                 .any(|toast| toast.contains("pulse received"))
         );
         h.render();
-        assert!(h.text().contains("TUTORIAL 02/13"));
+        assert!(h.text().contains("TUTORIAL 02/12"));
 
         h.key(KeyCode::Char('h'));
         assert_eq!(h.view().generator_owned(GeneratorId::Hydrophone), 1);
         assert_eq!(h.view().echo(), Decimal::ZERO);
         assert_eq!(h.app.session.engine.tutorial().index, 2);
         h.render();
-        assert!(h.text().contains("TUTORIAL 03/13"));
+        assert!(h.text().contains("TUTORIAL 03/12"));
         drop(h);
 
         let session = Session::start(&opts, now_unix() + 1).expect("reload");
@@ -3505,7 +3468,7 @@ mod tests {
         let mut h = Harness::new(App::new_at(session, start), start);
         h.key(KeyCode::Char('x'));
         h.render();
-        assert!(h.text().contains("TUTORIAL 03/13"), "{}", h.text());
+        assert!(h.text().contains("TUTORIAL 03/12"), "{}", h.text());
     }
 
     #[test]
@@ -3524,7 +3487,7 @@ mod tests {
         assert!(h.app.session.engine.tutorial().skipped);
         assert!(!h.app.session.confirm_tutorial_skip);
         h.render();
-        assert!(!h.text().contains("TUTORIAL 01/13"));
+        assert!(!h.text().contains("TUTORIAL 01/12"));
         drop(h);
 
         let session = Session::start(&opts, now_unix() + 1).expect("reload");
@@ -3533,7 +3496,7 @@ mod tests {
         let mut h = Harness::new(App::new_at(session, start), start);
         h.key(KeyCode::Char('x'));
         h.render();
-        assert!(!h.text().contains("TUTORIAL 01/13"));
+        assert!(!h.text().contains("TUTORIAL 01/12"));
 
         h.key(KeyCode::Char('4'));
         for _ in 0..10 {
@@ -3548,7 +3511,7 @@ mod tests {
         assert_eq!(h.app.session.engine.tutorial().index, 0);
         assert!(!h.app.session.engine.tutorial().skipped);
         h.render();
-        assert!(h.text().contains("TUTORIAL 01/13"));
+        assert!(h.text().contains("TUTORIAL 01/12"));
     }
 
     #[test]
@@ -3620,7 +3583,7 @@ mod tests {
         let start = Instant::now();
         let mut h = Harness::new(App::new_at(session, start), start);
         h.render();
-        assert!(!h.text().contains("TUTORIAL 01/13"), "{}", h.text());
+        assert!(!h.text().contains("TUTORIAL 01/12"), "{}", h.text());
         assert!(h.text().contains("DEMO // NOTHING IS SAVED"));
     }
 
@@ -3628,7 +3591,7 @@ mod tests {
     fn tutorial_ui_events_complete_steps_10_11_and_12() {
         let dir = tempfile::tempdir().expect("tempdir");
         let opts = options(dir.path());
-        let engine = tutorial_engine(10, 0);
+        let engine = tutorial_engine(9, 0);
         let mut store = SaveStore::new(dir.path());
         store.save(engine.state(), now_unix()).expect("seed");
         drop(store);
@@ -3637,21 +3600,23 @@ mod tests {
         let start = Instant::now();
         let mut h = Harness::new(App::new_at(session, start), start);
         h.key(KeyCode::Char('x'));
-        assert_eq!(h.app.session.engine.tutorial().index, 10);
+        assert_eq!(h.app.session.engine.tutorial().index, 9);
 
         h.key(KeyCode::Char('4'));
-        assert_eq!(h.app.session.engine.tutorial().index, 11);
+        assert_eq!(h.app.session.engine.tutorial().index, 10);
         h.render();
-        assert!(h.text().contains("TUTORIAL 12/13"), "{}", h.text());
+        assert!(h.text().contains("TUTORIAL 11/12"), "{}", h.text());
 
+        // Manual step: '?' opens help (ManualOpened), Esc closes it (ManualClosed).
         h.key(KeyCode::Char('?'));
         assert!(h.app.session.help);
         h.key(KeyCode::Esc);
         assert!(!h.app.session.help);
-        assert_eq!(h.app.session.engine.tutorial().index, 12);
+        assert_eq!(h.app.session.engine.tutorial().index, 11);
         h.render();
-        assert!(h.text().contains("TUTORIAL 13/13"), "{}", h.text());
+        assert!(h.text().contains("TUTORIAL 12/12"), "{}", h.text());
 
+        // Offline step: acknowledge completes.
         h.key(KeyCode::Enter);
         assert!(h.app.session.engine.tutorial().completed);
         assert!(
@@ -3663,7 +3628,7 @@ mod tests {
         );
         h.key(KeyCode::Char('1'));
         h.render();
-        assert!(!h.text().contains("TUTORIAL 13/13"));
+        assert!(!h.text().contains("TUTORIAL 11/12"));
     }
 
     #[test]
@@ -3899,7 +3864,7 @@ mod tests {
         assert!(session.save_now(2_000));
         assert!(!demo_dir.exists(), "demo save must not create the data dir");
         assert!(!SavePaths::new(&demo_dir).save().exists());
-        assert_eq!(session.engine.view().hull_count(), 15);
+        assert_eq!(session.engine.view().hull_count(), 14);
         assert!(matches!(session.boot, Boot::Done));
         assert!(session.engine.tutorial().completed);
         assert_eq!(session.screen(Instant::now()), Screen::Sonar);

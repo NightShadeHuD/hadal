@@ -14,7 +14,6 @@ pub enum TutorialStepId {
     SecondGenerator,
     Drifter,
     Upgrade,
-    Tune,
     Peak,
     Descend,
     Hull,
@@ -48,7 +47,6 @@ pub enum TutorialTarget {
     PulseBar,
     Generator(GeneratorId),
     ChainPanel,
-    TuneStrip,
     DescentTab,
     Hull(HullId),
     SystemTab,
@@ -79,7 +77,7 @@ pub struct TutorialStep {
 }
 
 /// `step == COMPLETED_STEP` means the tutorial is finished.
-pub const COMPLETED_STEP: u8 = 13;
+pub const COMPLETED_STEP: u8 = 12;
 
 /// A tutorial chapter with its title and story-framed intro.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -100,7 +98,7 @@ pub const CHAPTERS: [Chapter; 2] = [
         number: 1,
         title: "FIRST SIGNAL",
         mission: "Wake K-9: pulse, build the array, reach 1M Peak, and descend.",
-        intro: "K-9 hears a six-band signal. Build the array, tune the carrier, reach 1M Peak, and descend.",
+        intro: "K-9 hears a six-band signal. Build the array and reach 1M Peak.",
     },
     Chapter {
         number: 2,
@@ -109,8 +107,8 @@ pub const CHAPTERS: [Chapter; 2] = [
         mission: "Hulls persist. Descend again and close on the Carrier.",
     },
 ];
-/// All thirteen steps, in order.
-pub const STEPS: [TutorialStep; 13] = [
+/// All twelve steps, in order.
+pub const STEPS: [TutorialStep; 12] = [
     TutorialStep {
         id: TutorialStepId::Pulse,
         chapter: 1,
@@ -126,7 +124,7 @@ pub const STEPS: [TutorialStep; 13] = [
         chapter: 1,
         title: "THE FIRST HYDROPHONE",
         instruction: "Press h. A Hydrophone costs 10 Echo and adds 0.50/s base.",
-        why: "It listens while you do nothing: 0.50/s every second, more when tuned. The capacitor refills for the next pulse.",
+        why: "It listens while you do nothing: 0.50/s every second. The capacitor refills for the next pulse.",
         detail: "Hydrophone costs 10 Echo, adds 0.50/s base. Production accrues while you do nothing - each second between pulses generates more Echo. K-9 lowers its hydrophone into the trench and begins drinking the carrier; buying this is the first step toward automation.",
         target: TutorialTarget::Generator(GeneratorId::Hydrophone),
         kind: TutorialKind::State,
@@ -162,16 +160,6 @@ pub const STEPS: [TutorialStep; 13] = [
         kind: TutorialKind::State,
     },
     TutorialStep {
-        id: TutorialStepId::Tune,
-        chapter: 1,
-        title: "TUNE THE CARRIER",
-        instruction: "The carrier drifts every 90 s: press f until the band reads TUNED.",
-        why: "A match multiplies all output by 1.5. A mismatch costs nothing, so checking is free.",
-        detail: "The Carrier shifts bands every 90 seconds. Press f to move your tuner; match multiplies all output by 1.5, mismatch costs nothing. Checking after each drift is free value - K-9 rehearses the signal across bands, and tuning aligns the array to catch it on the right frequency.",
-        target: TutorialTarget::TuneStrip,
-        kind: TutorialKind::State,
-    },
-    TutorialStep {
         id: TutorialStepId::Peak,
         chapter: 1,
         title: "PEAK ECHO",
@@ -186,8 +174,8 @@ pub const STEPS: [TutorialStep; 13] = [
         chapter: 1,
         title: "DESCEND",
         instruction: "Press 2, then p, then y. Fathoms stay; the run resets.",
-        why: "Echo, generators, upgrades and tuning reset. Fathoms, hulls, depth and logs remain.",
-        detail: "Press 2, then p, then y to confirm descent. Echo, generators, upgrades, and tuning reset. Fathoms, hulls, depth record, and logs persist. Each Descent sinks K-9 another 500 metres into the trench. The first bucket awards +3 Fathoms based on your Peak Echo.",
+        why: "Echo, generators, and upgrades reset. Fathoms, hulls, depth and logs remain.",
+        detail: "Press 2, then p, then y to confirm descent. Echo, generators, upgrades reset. Fathoms, hulls, depth record, and logs persist. Each Descent sinks K-9 another 500 metres into the trench. The first bucket awards +3 Fathoms based on your Peak Echo.",
         target: TutorialTarget::DescentTab,
         kind: TutorialKind::State,
     },
@@ -227,7 +215,7 @@ pub const STEPS: [TutorialStep; 13] = [
         title: "FIELD MANUAL",
         instruction: "Press ?. Arrows scroll; read the TUTORIAL REFERENCE, then Esc.",
         why: "Every step's full explanation and every term are documented; reopen it any time.",
-        detail: "The field manual is complete. TUTORIAL REFERENCE lists all 13 steps with instruction, why, and full detail. The GLOSSARY defines every term: Echo, Peak, Fathom, carrier, hull, and more. Press Esc to return; reopen the manual any time to review K-9's operations.",
+        detail: "The field manual is complete. TUTORIAL REFERENCE lists all 12 steps with instruction, why, and full detail. The GLOSSARY defines every term: Echo, Peak, Fathom, carrier, hull, and more. Press Esc to return; reopen the manual any time to review K-9's operations.",
         target: TutorialTarget::HelpKey,
         kind: TutorialKind::Ui,
     },
@@ -249,8 +237,8 @@ mod tests {
 
     #[test]
     fn test_steps_table() {
-        assert_eq!(STEPS.len(), 13);
-        assert_eq!(COMPLETED_STEP, 13);
+        assert_eq!(STEPS.len(), 12);
+        assert_eq!(COMPLETED_STEP, 12);
         let mut seen = Vec::new();
         for (index, step) in STEPS.iter().enumerate() {
             assert_eq!(step.id.index() as usize, index);
@@ -287,7 +275,7 @@ mod tests {
                 !step.detail.contains("simply"),
                 "step {index} detail uses 'simply'"
             );
-            let expected_chapter = if index <= 8 { 1 } else { 2 };
+            let expected_chapter = if index <= 7 { 1 } else { 2 };
             assert_eq!(step.chapter, expected_chapter, "step {index} chapter");
         }
         assert_eq!(STEPS[0].target, TutorialTarget::PulseBar);
@@ -300,12 +288,12 @@ mod tests {
             TutorialTarget::Generator(GeneratorId::Drifter)
         );
         assert_eq!(STEPS[4].target, TutorialTarget::ChainPanel);
-        assert_eq!(STEPS[6].target, TutorialTarget::PeakReadout);
-        assert_eq!(STEPS[8].target, TutorialTarget::Hull(HullId::AutoPulse));
+        assert_eq!(STEPS[5].target, TutorialTarget::PeakReadout);
+        assert_eq!(STEPS[7].target, TutorialTarget::Hull(HullId::AutoPulse));
+        assert_eq!(STEPS[9].kind, TutorialKind::Ui);
         assert_eq!(STEPS[10].kind, TutorialKind::Ui);
-        assert_eq!(STEPS[11].kind, TutorialKind::Ui);
-        assert_eq!(STEPS[12].kind, TutorialKind::Acknowledge);
-        assert_eq!(STEPS[12].target, TutorialTarget::None);
+        assert_eq!(STEPS[11].kind, TutorialKind::Acknowledge);
+        assert_eq!(STEPS[11].target, TutorialTarget::None);
         // CHAPTERS covers numbers 1 and 2 with non-empty intro <= 100 chars.
         let chapter_numbers: Vec<u8> = CHAPTERS.iter().map(|c| c.number).collect();
         assert!(chapter_numbers.contains(&1), "CHAPTERS missing number 1");

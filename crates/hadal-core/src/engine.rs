@@ -35,11 +35,6 @@ pub enum BuyQuantity {
 pub enum Action {
     /// Fire the pulse capacitor.
     Pulse,
-    /// Set the tuned carrier band (`0..=5`).
-    SetTuning {
-        /// Band index.
-        band: u8,
-    },
     /// Buy generators.
     BuyGenerator {
         /// Generator to buy.
@@ -88,9 +83,6 @@ pub enum ActionError {
     /// The requested governor target is invalid.
     #[error("invalid target")]
     InvalidTarget,
-    /// The carrier band is out of range.
-    #[error("invalid carrier band")]
-    InvalidBand,
     /// Peak Echo is below the Descent threshold.
     #[error("descent unavailable")]
     DescentUnavailable,
@@ -129,13 +121,6 @@ pub enum Event {
         id: HullId,
         /// Fathoms spent.
         cost: u32,
-    },
-    /// The tuned band changed.
-    Tuned {
-        /// New band.
-        band: u8,
-        /// Whether it matches the carrier.
-        matched: bool,
     },
     /// The carrier moved to a new band.
     CarrierChanged {
@@ -241,7 +226,6 @@ impl Engine {
         for id in [
             HullId::AutoPulse,
             HullId::BallastRecall,
-            HullId::TunedBallast,
             HullId::AutoBuyI,
             HullId::AutoBuyII,
             HullId::AutoBuyIII,
@@ -267,7 +251,6 @@ impl Engine {
             AchievementId::FirstDescent,
             AchievementId::SixDeep,
             AchievementId::Century,
-            AchievementId::AllBands,
         ] {
             state.meta.achievements.insert(id);
         }
@@ -275,17 +258,14 @@ impl Engine {
             LogId::Boot,
             LogId::FirstPulse,
             LogId::FirstHydro,
-            LogId::CarrierLock,
             LogId::FirstDescent,
             LogId::Depth9000,
             LogId::Peak1e9,
             LogId::Fathoms100,
-            LogId::AllBands,
             LogId::AutoPulse,
         ] {
             state.meta.logs.insert(id);
         }
-        state.meta.bands_seen = [true; 6];
         state.meta.auto_buy = [true; 4];
 
         state.meta.stats.lifetime_echo = dec_f64(1.2e10);
@@ -295,7 +275,6 @@ impl Engine {
         state.meta.stats.purchases = 640;
         state.meta.stats.descents = 12;
         state.meta.stats.total_ticks = 3_600_000;
-        state.meta.stats.bands_matched = 180;
 
         state.run.echo = dec_f64(5.2e8);
         state.run.peak_echo = dec_f64(9.1e8);
@@ -305,7 +284,6 @@ impl Engine {
         }
         state.run.charge_ticks = tables::PULSE_CAPACITOR_TICKS;
         state.run.carrier_band = 2;
-        state.run.tuned_band = 2;
         state.run.carrier_ticks = 300;
         state.run.run_ticks = 42_000;
 
@@ -327,7 +305,6 @@ impl Engine {
     pub fn apply(&mut self, action: Action) -> Result<(), ActionError> {
         let result = match action {
             Action::Pulse => self.do_pulse(),
-            Action::SetTuning { band } => self.do_set_tuning(band),
             Action::BuyGenerator { id, quantity } => self.do_buy_generator(id, quantity),
             Action::BuyUpgrade(id) => self.do_buy_upgrade(id),
             Action::BuyHull(id) => self.do_buy_hull(id),
@@ -414,7 +391,7 @@ impl Engine {
     /// Acknowledges the final (Offline) step and completes the tutorial.
     pub fn tutorial_acknowledge(&mut self) {
         let tutorial = &mut self.state.meta.tutorial;
-        if !tutorial.skipped && !tutorial.completed && tutorial.step == 12 {
+        if !tutorial.skipped && !tutorial.completed && tutorial.step == COMPLETED_STEP - 1 {
             tutorial.acknowledged = true;
             tutorial.step = COMPLETED_STEP;
             tutorial.completed = true;
@@ -466,17 +443,8 @@ impl Engine {
             let count = crate::content::ids::CarrierBand::COUNT;
             let band = (self.state.run.carrier_band + 1) % count;
             self.state.run.carrier_band = band;
-            self.state.meta.tutorial.seen_carrier_change = true;
-            self.state.meta.tutorial.tuned_since_change = false;
             self.dirty = true;
             self.push_event(Event::CarrierChanged { band });
-            if self.state.meta.hulls.contains(&HullId::TunedBallast) {
-                // Auto-tune to the carrier: records the band and counts a match.
-                self.state.run.tuned_band = band;
-                self.state.meta.bands_seen[band as usize] = true;
-                self.state.meta.stats.bands_matched =
-                    self.state.meta.stats.bands_matched.saturating_add(1);
-            }
         }
 
         // 2. Capacitor refill.
@@ -620,34 +588,40 @@ impl Engine {
         Ok(())
     }
 
-    fn do_set_tuning(&mut self, band: u8) -> Result<(), ActionError> {
-        if band > 5 {
-            return Err(ActionError::InvalidBand);
+    fn do_buy_generator(
+        &mut self,
+        id: GeneratorId,
+        quantity: BuyQuantity,
+    ) -> Result<(), ActionError> {
+        if !tables::generator_def(id)
+            .unlock
+            .met(&self.state.run.generators)
+        {
+            return Err(ActionError::Locked);
         }
-        self.state.run.tuned_band = band;
+        let owned = self.state.run.generators[id.index()];
+        let count = match quantity {
+            BuyQuantity::One => 1,
+            BuyQuantity::Ten => 10,
+            BuyQuantity::Max => max_affordable(id, owned, self.state.run.echo),
+        };
+        if count == 0 {
+            return Err(ActionError::InvalidQuantity);
+        }
+        let cost = generator_cumulative_cost(id, owned, count);
+        if cost > self.state.run.echo {
+            return Err(ActionError::InsufficientFunds);
+        }
+        self.state.run.echo = self.state.run.echo.sub(cost);
+        self.state.run.generators[id.index()] = owned.saturating_add(count);
+        self.state.meta.stats.purchases = self.state.meta.stats.purchases.saturating_add(1);
         self.dirty = true;
-        let matched = band == self.state.run.carrier_band;
-        if matched {
-            self.state.meta.bands_seen[band as usize] = true;
-            self.state.meta.stats.bands_matched =
-                self.state.meta.stats.bands_matched.saturating_add(1);
-        }
-        let tutorial = &self.state.meta.tutorial;
-        let on_tune_step = !tutorial.completed
-            && !tutorial.skipped
-            && STEPS
-                .get(tutorial.step as usize)
-                .map(|step| step.id == TutorialStepId::Tune)
-                .unwrap_or(false);
-        if on_tune_step {
-            self.state.meta.tutorial.tuned_since_change = true;
-        }
-        self.push_event(Event::Tuned { band, matched });
+        self.push_event(Event::PurchasedGenerator { id, count, cost });
         self.refresh_achievements_and_logs();
         Ok(())
     }
 
-    /// Buys `count` units of a generator without emitting an event.
+    /// Buys generator units without emitting an event.
     fn buy_generator_units(&mut self, id: GeneratorId, count: u32) -> Result<(), ActionError> {
         if !tables::generator_def(id)
             .unlock
@@ -668,36 +642,6 @@ impl Engine {
         self.state.run.generators[index] = owned.saturating_add(count);
         self.state.meta.stats.purchases = self.state.meta.stats.purchases.saturating_add(1);
         self.dirty = true;
-        Ok(())
-    }
-
-    fn do_buy_generator(
-        &mut self,
-        id: GeneratorId,
-        quantity: BuyQuantity,
-    ) -> Result<(), ActionError> {
-        if !tables::generator_def(id)
-            .unlock
-            .met(&self.state.run.generators)
-        {
-            return Err(ActionError::Locked);
-        }
-        let owned = self.state.run.generators[id.index()];
-        let count = match quantity {
-            BuyQuantity::One => 1,
-            BuyQuantity::Ten => 10,
-            BuyQuantity::Max => max_affordable(id, owned, self.state.run.echo),
-        };
-        if count == 0 {
-            return Err(ActionError::InsufficientFunds);
-        }
-        let cost = generator_cumulative_cost(id, owned, count);
-        if cost > self.state.run.echo {
-            return Err(ActionError::InsufficientFunds);
-        }
-        self.buy_generator_units(id, count)?;
-        self.push_event(Event::PurchasedGenerator { id, count, cost });
-        self.refresh_achievements_and_logs();
         Ok(())
     }
 
@@ -771,8 +715,9 @@ impl Engine {
     ///
     /// The run resets Echo/Peak to zero, generators to 5 Hydrophones when
     /// Ballast Recall is owned (else zero), clears upgrades, refills the
-    /// capacitor, and sets both `carrier_band` and `tuned_band` to 0. Because
-    /// they are equal, a new run begins matched (×1.5) — the literal §6.4 reset.
+    /// capacitor, and sets `carrier_band` to 0. Because the carrier starts at
+    /// band 0 with the ×1.5 multiplier always active, production begins
+    /// boosted — the literal §6.4 reset.
     fn do_descend(&mut self) -> Result<(), ActionError> {
         if self.state.run.peak_echo.is_zero()
             || self.state.run.peak_echo.exponent10() < tables::DESCENT_THRESHOLD_EXP
@@ -805,7 +750,6 @@ impl Engine {
         run.upgrades.clear();
         run.charge_ticks = tables::PULSE_CAPACITOR_TICKS;
         run.carrier_band = 0;
-        run.tuned_band = 0;
         run.carrier_ticks = 0;
         run.run_ticks = 0;
 
@@ -1069,19 +1013,9 @@ pub(crate) fn achievement_mult(state: &GameState) -> Decimal {
     dec_f64(1.0 + tables::ACHIEVEMENT_BONUS * state.meta.achievements.len() as f64)
 }
 
-/// Carrier multiplier: `1.5` when the tuned band matches, else `1`.
-pub(crate) fn carrier_mult(state: &GameState) -> Decimal {
-    if state.run.tuned_band == state.run.carrier_band {
-        dec_f64(tables::CARRIER_MATCH_MULT)
-    } else {
-        Decimal::ONE
-    }
-}
-
-/// Global multiplier: carrier × hull globals × era × achievements.
+/// Global multiplier: hull globals × era × achievements.
 pub(crate) fn global_multiplier(state: &GameState) -> Decimal {
-    carrier_mult(state)
-        .mul(hull_global_mult(state))
+    hull_global_mult(state)
         .mul(era_mult(state))
         .mul(achievement_mult(state))
 }
@@ -1149,11 +1083,6 @@ fn tutorial_step_satisfied(state: &GameState, step: u8) -> bool {
         TutorialStepId::FirstGenerator => owned(GeneratorId::Hydrophone) >= 1,
         TutorialStepId::SecondGenerator => owned(GeneratorId::Hydrophone) >= 2,
         TutorialStepId::Upgrade => run.upgrades.contains(&UpgradeId::ImpedanceMatch),
-        TutorialStepId::Tune => {
-            meta.tutorial.seen_carrier_change
-                && meta.tutorial.tuned_since_change
-                && run.tuned_band == run.carrier_band
-        }
         TutorialStepId::Drifter => owned(GeneratorId::Drifter) >= 1,
         TutorialStepId::Peak => {
             !run.peak_echo.is_zero() && run.peak_echo.exponent10() >= tables::DESCENT_THRESHOLD_EXP
@@ -1226,9 +1155,8 @@ mod tests {
         assert_eq!(view.fathoms(), 0);
         assert_eq!(view.depth_m(), 7912);
         assert!(view.can_pulse());
-        assert!(view.carrier_matched());
         assert_eq!(view.pulse_capacity(), 250);
-        approx(view.rate(), 0.15); // 0.1 draw × carrier 1.5
+        approx(view.rate(), 0.1); // 0.1 draw × no carrier mult
         assert_eq!(engine.state_hash().len(), 64);
     }
 
@@ -1269,9 +1197,6 @@ mod tests {
     fn test_pulse_yield_formula() {
         let mut engine = Engine::new();
         engine.state.run.generators[GeneratorId::Hydrophone.index()] = 20;
-        // Force a carrier mismatch so the global multiplier is exactly 1.
-        engine.state.run.tuned_band = 1;
-        engine.state.run.carrier_band = 0;
         // Before any achievements unlock, the rate is 0.1 + 20*0.5 = 10.1.
         approx(engine.view().rate(), 10.1);
         // Echo starts zero, so the pulse grants max(10, 10.1*10) = 101.
@@ -1283,10 +1208,8 @@ mod tests {
     fn test_pulse_coiled_hull_doubles() {
         let mut engine = Engine::new();
         engine.state.meta.hulls.insert(HullId::CoiledHull);
-        engine.state.run.tuned_band = 1;
-        engine.state.run.carrier_band = 0;
         assert_eq!(engine.apply(Action::Pulse), Ok(()));
-        approx(engine.view().echo(), 20.0); // floor 10 × 2
+        approx(engine.view().echo(), 20.0); // floor 10 × 2 coiled
     }
 
     #[test]
@@ -1425,7 +1348,7 @@ mod tests {
                 id: GeneratorId::Hydrophone,
                 quantity: BuyQuantity::Max,
             }),
-            Err(ActionError::InsufficientFunds)
+            Err(ActionError::InvalidQuantity)
         );
     }
 
@@ -1529,34 +1452,6 @@ mod tests {
     }
 
     #[test]
-    fn test_tuning_match_accounting() {
-        let mut engine = Engine::new();
-        // Fresh: tuned == carrier == 0.
-        assert_eq!(engine.apply(Action::SetTuning { band: 0 }), Ok(()));
-        assert_eq!(engine.state.meta.stats.bands_matched, 1);
-        assert!(engine.state.meta.bands_seen[0]);
-
-        assert_eq!(engine.apply(Action::SetTuning { band: 1 }), Ok(()));
-        assert_eq!(engine.state.meta.stats.bands_matched, 1);
-        assert!(!engine.state.meta.bands_seen[1]);
-
-        // A carrier change alone must not count a match.
-        engine.state.run.carrier_band = 1;
-        assert_eq!(engine.state.meta.stats.bands_matched, 1);
-        assert!(!engine.state.meta.bands_seen[1]);
-
-        // Tuning to the new carrier counts.
-        assert_eq!(engine.apply(Action::SetTuning { band: 1 }), Ok(()));
-        assert_eq!(engine.state.meta.stats.bands_matched, 2);
-        assert!(engine.state.meta.bands_seen[1]);
-
-        assert_eq!(
-            engine.apply(Action::SetTuning { band: 6 }),
-            Err(ActionError::InvalidBand)
-        );
-    }
-
-    #[test]
     fn test_descent_unavailable() {
         let mut engine = Engine::new();
         assert_eq!(
@@ -1607,8 +1502,6 @@ mod tests {
         engine.state.meta.depth_m = 9000;
         engine.state.meta.hulls.insert(HullId::BallastRecall);
         engine.state.meta.hulls.insert(HullId::DeepMemory);
-        engine.state.meta.bands_seen = [true, false, false, false, false, false];
-        engine.state.meta.stats.bands_matched = 4;
 
         engine.state.run.echo = Decimal::from_u64(5);
         engine.state.run.peak_echo = Decimal::from_parts(1.0, 6).unwrap();
@@ -1616,7 +1509,6 @@ mod tests {
         engine.state.run.upgrades.insert(UpgradeId::ImpedanceMatch);
         engine.state.run.charge_ticks = 100;
         engine.state.run.carrier_band = 3;
-        engine.state.run.tuned_band = 5;
         engine.state.run.carrier_ticks = 123;
         engine.state.run.run_ticks = 456;
 
@@ -1629,11 +1521,6 @@ mod tests {
         assert_eq!(engine.state.meta.depth_m, 9500);
         assert!(engine.state.meta.hulls.contains(&HullId::BallastRecall));
         assert!(engine.state.meta.hulls.contains(&HullId::DeepMemory));
-        assert_eq!(
-            engine.state.meta.bands_seen,
-            [true, false, false, false, false, false]
-        );
-        assert_eq!(engine.state.meta.stats.bands_matched, 4);
         assert_eq!(engine.state.meta.stats.descents, 1);
         assert_eq!(engine.state.meta.auto_buy, [true; 4]);
 
@@ -1644,7 +1531,6 @@ mod tests {
         assert!(engine.state.run.upgrades.is_empty());
         assert_eq!(engine.state.run.charge_ticks, tables::PULSE_CAPACITOR_TICKS);
         assert_eq!(engine.state.run.carrier_band, 0);
-        assert_eq!(engine.state.run.tuned_band, 0);
         assert_eq!(engine.state.run.carrier_ticks, 0);
         assert_eq!(engine.state.run.run_ticks, 0);
     }
@@ -1695,11 +1581,9 @@ mod tests {
             .insert(AchievementId::Hydrophile);
         engine.state.meta.hulls.insert(HullId::DeepMemory);
         engine.state.meta.hulls.insert(HullId::NullArray);
-        engine.state.run.tuned_band = 0;
-        engine.state.run.carrier_band = 0;
 
-        let expected = dec_f64(tables::CARRIER_MATCH_MULT)
-            .mul(dec_f64(1.25).mul(dec_f64(2.0)))
+        let expected = dec_f64(1.25)
+            .mul(dec_f64(2.0))
             .mul(dec_f64(1.0 + tables::ERA_FATHOM_BONUS * 4.0))
             .mul(dec_f64(1.0 + tables::ACHIEVEMENT_BONUS * 2.0));
         assert_eq!(engine.view().global_multiplier(), expected);
@@ -1729,8 +1613,18 @@ mod tests {
     #[test]
     fn test_event_buffer_bounded() {
         let mut engine = Engine::new();
+        give_echo(&mut engine, 1_000_000);
+        // Capacitor starts full; pulse once to drain it, then tick until full.
+        assert_eq!(engine.apply(Action::Pulse), Ok(()));
+        while engine.state.run.charge_ticks < tables::PULSE_CAPACITOR_TICKS {
+            engine.tick();
+        }
         for _ in 0..1000 {
-            assert_eq!(engine.apply(Action::SetTuning { band: 0 }), Ok(()));
+            assert_eq!(engine.apply(Action::Pulse), Ok(()));
+            // Recharge capacitor for next pulse.
+            while engine.state.run.charge_ticks < tables::PULSE_CAPACITOR_TICKS {
+                engine.tick();
+            }
         }
         let count = engine.drain_events().count();
         assert_eq!(count, EVENT_CAPACITY);
@@ -1744,7 +1638,7 @@ mod tests {
 
         for engine in [&mut a, &mut b] {
             assert_eq!(engine.apply(Action::Pulse), Ok(()));
-            assert_eq!(engine.apply(Action::SetTuning { band: 2 }), Ok(()));
+            give_echo(engine, 100);
         }
         assert_eq!(a.state_hash(), b.state_hash());
 
@@ -1832,11 +1726,6 @@ mod tests {
         for t in 0..36_000u64 {
             if t % 250 == 0 {
                 let _ = engine.apply(Action::Pulse);
-            }
-            if t % 400 == 0 {
-                let _ = engine.apply(Action::SetTuning {
-                    band: ((t / 400) % 6) as u8,
-                });
             }
             if t % 10 == 0 {
                 let _ = engine.apply(Action::BuyGenerator {
@@ -1933,22 +1822,6 @@ mod tests {
     }
 
     #[test]
-    fn test_tuned_ballast_auto_tunes_and_counts() {
-        let mut engine = Engine::new();
-        engine.state.meta.hulls.insert(HullId::TunedBallast);
-        engine.advance(900);
-        assert_eq!(engine.state.run.carrier_band, 1);
-        assert_eq!(engine.state.run.tuned_band, 1);
-        assert!(engine.state.meta.bands_seen[1]);
-        assert_eq!(engine.state.meta.stats.bands_matched, 1);
-
-        engine.advance(900);
-        assert_eq!(engine.state.run.carrier_band, 2);
-        assert_eq!(engine.state.run.tuned_band, 2);
-        assert_eq!(engine.state.meta.stats.bands_matched, 2);
-    }
-
-    #[test]
     fn test_capacitor_refill_and_manual_threshold() {
         let mut engine = Engine::new();
         engine.state.run.charge_ticks = 0;
@@ -2008,9 +1881,9 @@ mod tests {
         engine.state.run.echo = Decimal::from_u64(10);
         engine.tick();
         // The hydrophone was bought in step 3; rate in step 4 sees it:
-        // (0.1 + 0.5) * 1.5 = 0.9/s -> 0.09 this tick.
+        // (0.1 + 0.5) = 0.6/s -> 0.06 this tick.
         assert_eq!(engine.view().generator_owned(GeneratorId::Hydrophone), 1);
-        approx(engine.view().echo(), 0.09);
+        approx(engine.view().echo(), 0.06);
     }
 
     #[test]
@@ -2149,10 +2022,6 @@ mod tests {
             AchievementId::Century,
         );
         assert_achievement_once(
-            |e| e.state.meta.bands_seen = [true; 6],
-            AchievementId::AllBands,
-        );
-        assert_achievement_once(
             |e| e.state.meta.stats.best_peak = Decimal::from_parts(1.0, 12).unwrap(),
             AchievementId::Signal,
         );
@@ -2207,7 +2076,6 @@ mod tests {
             |e| e.state.run.generators[GeneratorId::Hydrophone.index()] = 1,
             LogId::FirstHydro,
         );
-        assert_log_once(|e| e.state.meta.stats.bands_matched = 1, LogId::CarrierLock);
         assert_log_once(|e| e.state.meta.stats.descents = 1, LogId::FirstDescent);
         assert_log_once(|e| e.state.meta.depth_m = 9000, LogId::Depth9000);
         assert_log_once(
@@ -2215,7 +2083,6 @@ mod tests {
             LogId::Peak1e9,
         );
         assert_log_once(|e| e.state.meta.lifetime_fathoms = 100, LogId::Fathoms100);
-        assert_log_once(|e| e.state.meta.bands_seen = [true; 6], LogId::AllBands);
         assert_log_once(|e| e.state.meta.stats.pulses_auto = 1, LogId::AutoPulse);
     }
 
@@ -2319,7 +2186,6 @@ mod tests {
         assert!(engine.state.run.upgrades.is_empty());
         assert_eq!(engine.state.run.charge_ticks, tables::PULSE_CAPACITOR_TICKS);
         assert_eq!(engine.state.run.carrier_band, 0);
-        assert_eq!(engine.state.run.tuned_band, 0);
         assert_eq!(engine.state.run.run_ticks, 1);
         assert_eq!(engine.state.meta.auto_descend_at, 3);
     }
@@ -2363,7 +2229,7 @@ mod tests {
         );
         assert_eq!(
             a.state_hash(),
-            "f8c20de92f74335389c47fd13f5cb1ae03f3747f0637c5a9cc53d511b944863a"
+            "7b1c2777871eee457dfbfccd64016ff01cb983dbc87317e321c33938a2908a66"
         );
     }
 
@@ -2376,7 +2242,7 @@ mod tests {
         assert_eq!(a.state_hash(), b.state_hash());
         assert_eq!(
             a.state_hash(),
-            "2d1122f6f5333f282fb057dab16f252ebd3bff4e772bd530c6cef262573dd6a2"
+            "80d9472d3891ce837400a6da259cef0313666ca38fb9011c57bb587710b7b74f"
         );
     }
 
@@ -2468,7 +2334,7 @@ mod tests {
         assert!(view.rate() > Decimal::ZERO);
         assert_eq!(view.depth_m(), 9_412);
         assert!(view.hull_owned(HullId::BallastGovernor));
-        assert_eq!(view.hull_count(), 15);
+        assert_eq!(view.hull_count(), 14);
         for id in GeneratorId::ALL {
             assert!(view.generator_owned(*id) > 0, "demo must own {id}");
         }
@@ -2569,40 +2435,33 @@ mod tests {
         assert!(step_satisfied(&engine, 4));
 
         let mut engine = Engine::new();
-        engine.state.meta.tutorial.seen_carrier_change = true;
-        engine.state.meta.tutorial.tuned_since_change = true;
-        engine.state.run.carrier_band = 2;
-        engine.state.run.tuned_band = 2;
+        engine.state.run.peak_echo = Decimal::from_parts(1.0, 6).unwrap();
         assert!(step_satisfied(&engine, 5));
 
         let mut engine = Engine::new();
-        engine.state.run.peak_echo = Decimal::from_parts(1.0, 6).unwrap();
+        engine.state.meta.stats.descents = 1;
         assert!(step_satisfied(&engine, 6));
 
         let mut engine = Engine::new();
-        engine.state.meta.stats.descents = 1;
+        engine.state.meta.hulls.insert(HullId::AutoPulse);
         assert!(step_satisfied(&engine, 7));
 
         let mut engine = Engine::new();
-        engine.state.meta.hulls.insert(HullId::AutoPulse);
+        engine.state.meta.stats.descents = 2;
         assert!(step_satisfied(&engine, 8));
 
         let mut engine = Engine::new();
-        engine.state.meta.stats.descents = 2;
-        assert!(step_satisfied(&engine, 9));
-
-        let mut engine = Engine::new();
         engine.state.meta.tutorial.system_opened = true;
-        assert!(step_satisfied(&engine, 10));
+        assert!(step_satisfied(&engine, 9));
 
         let mut engine = Engine::new();
         engine.state.meta.tutorial.manual_opened = true;
         engine.state.meta.tutorial.manual_closed = true;
-        assert!(step_satisfied(&engine, 11));
+        assert!(step_satisfied(&engine, 10));
 
         let mut engine = Engine::new();
         engine.state.meta.tutorial.acknowledged = true;
-        assert!(step_satisfied(&engine, 12));
+        assert!(step_satisfied(&engine, 11));
     }
 
     #[test]
@@ -2635,49 +2494,20 @@ mod tests {
         assert_eq!(p.target, Decimal::from_u64(100));
 
         engine.state.run.peak_echo = Decimal::from_parts(2.0, 5).unwrap();
-        let p = progress(&mut engine, 6).unwrap();
+        let p = progress(&mut engine, 5).unwrap();
         assert_eq!(p.label, "PEAK ECHO");
         assert_eq!(p.target, Decimal::from_parts(1.0, 6).unwrap());
 
         engine.state.meta.stats.descents = 1;
-        let p = progress(&mut engine, 7).unwrap();
+        let p = progress(&mut engine, 6).unwrap();
         assert_eq!(p.label, "DESCENTS");
         assert_eq!(p.target, Decimal::from_u64(1));
-        let p = progress(&mut engine, 9).unwrap();
+        let p = progress(&mut engine, 8).unwrap();
         assert_eq!(p.target, Decimal::from_u64(2));
 
-        for step in [0u8, 5, 8, 10, 11, 12] {
+        for step in [0u8, 7, 9, 10, 11] {
             assert!(progress(&mut engine, step).is_none(), "step {step}");
         }
-    }
-
-    #[test]
-    fn test_tune_requires_post_drift_keypress() {
-        let mut engine = Engine::new();
-        engine.state.meta.tutorial.step = 5; // Tune
-        engine.state.run.carrier_band = 0;
-        engine.state.run.tuned_band = 0;
-
-        // Already matched before any drift: a tuning keypress alone is not enough.
-        engine.apply(Action::SetTuning { band: 0 }).unwrap();
-        assert!(engine.state.meta.tutorial.tuned_since_change);
-        assert!(!engine.state.meta.tutorial.seen_carrier_change);
-        assert_eq!(engine.tutorial().index, 5);
-
-        // Carrier drift clears the keypress requirement.
-        engine.advance(900);
-        assert!(engine.state.meta.tutorial.seen_carrier_change);
-        assert!(!engine.state.meta.tutorial.tuned_since_change);
-        assert_eq!(engine.tutorial().index, 5);
-
-        // Tuning to the wrong band is still a keypress but not a match.
-        engine.apply(Action::SetTuning { band: 0 }).unwrap();
-        assert!(engine.state.meta.tutorial.tuned_since_change);
-        assert_eq!(engine.tutorial().index, 5);
-
-        // Post-drift tuning to the carrier satisfies the step.
-        engine.apply(Action::SetTuning { band: 1 }).unwrap();
-        assert_eq!(engine.tutorial().index, 6);
     }
 
     fn buy_everything(engine: &mut Engine) {
@@ -2773,39 +2603,31 @@ mod tests {
         assert!(engine.view().upgrade_owned(UpgradeId::ImpedanceMatch));
         assert_eq!(engine.tutorial().index, 5);
 
-        // Step 5: wait for the carrier to drift, then tune to it.
-        engine.advance(900);
-        assert!(engine.state.meta.tutorial.seen_carrier_change);
-        assert!(!engine.state.meta.tutorial.tuned_since_change);
-        let band = engine.view().carrier_band();
-        engine.apply(Action::SetTuning { band }).unwrap();
-        assert!(engine.tutorial().index >= 6, "tune chain");
+        // Step 5: peak 1e6.
+        advance_to_peak(&mut engine);
+        assert_eq!(engine.tutorial().index, 6);
 
-        // Step 6: peak 1e6.
-        if engine.tutorial().index == 6 {
-            advance_to_peak(&mut engine);
-        }
+        // Step 6: descend.
+        engine.apply(Action::Descend).unwrap();
         assert_eq!(engine.tutorial().index, 7);
 
-        // Step 7-8: descend, then buy Auto-Pulse.
-        engine.apply(Action::Descend).unwrap();
-        assert_eq!(engine.tutorial().index, 8);
+        // Step 7: buy Auto-Pulse.
         engine.apply(Action::BuyHull(HullId::AutoPulse)).unwrap();
-        assert_eq!(engine.tutorial().index, 9);
+        assert_eq!(engine.tutorial().index, 8);
 
-        // Step 9: second descent.
+        // Step 8: second descent.
         advance_to_peak(&mut engine);
         engine.apply(Action::Descend).unwrap();
-        assert_eq!(engine.tutorial().index, 10);
+        assert_eq!(engine.tutorial().index, 9);
 
-        // Steps 10-11: UI surfaces.
+        // Steps 9-11: UI surfaces.
         engine.tutorial_ui(TutorialUiEvent::SystemOpened);
-        assert_eq!(engine.tutorial().index, 11);
+        assert_eq!(engine.tutorial().index, 10);
         engine.tutorial_ui(TutorialUiEvent::ManualOpened);
         engine.tutorial_ui(TutorialUiEvent::ManualClosed);
-        assert_eq!(engine.tutorial().index, 12);
+        assert_eq!(engine.tutorial().index, 11);
 
-        // Step 12: acknowledge.
+        // Step 11: acknowledge.
         engine.tutorial_acknowledge();
         assert!(engine.tutorial().completed);
         assert!(engine.tutorial().progress.is_none());
@@ -2820,33 +2642,9 @@ mod tests {
         engine.tutorial_ui(TutorialUiEvent::ManualClosed);
         assert_eq!(engine.tutorial().index, 0, "still waiting on pulse");
 
-        engine.state.meta.tutorial.step = 10;
-        engine.observe_tutorial();
-        assert_eq!(engine.tutorial().index, 12);
-    }
-
-    #[test]
-    fn test_tutorial_auto_advance_stops_at_acknowledge() {
-        let mut engine = Engine::new();
-        engine.state.meta.stats.pulses_manual = 1;
-        engine.state.run.generators = [10, 1, 0, 0];
-        engine.state.run.upgrades.insert(UpgradeId::ImpedanceMatch);
-        engine.state.meta.tutorial.seen_carrier_change = true;
-        engine.state.meta.tutorial.tuned_since_change = true;
-        engine.state.run.carrier_band = 0;
-        engine.state.run.tuned_band = 0;
-        engine.state.run.peak_echo = Decimal::from_parts(1.0, 6).unwrap();
-        engine.state.meta.stats.descents = 2;
-        engine.state.meta.hulls.insert(HullId::AutoPulse);
-        engine.state.meta.tutorial.system_opened = true;
-        engine.state.meta.tutorial.manual_opened = true;
-        engine.state.meta.tutorial.manual_closed = true;
-
-        engine.observe_tutorial();
-        assert_eq!(engine.tutorial().index, 12);
-        assert!(!engine.tutorial().completed);
-        engine.observe_tutorial();
-        assert_eq!(engine.tutorial().index, 12);
+        engine.state.meta.tutorial.step = 11;
+        engine.tutorial_acknowledge();
+        assert!(engine.tutorial().completed);
     }
 
     #[test]
@@ -2873,10 +2671,10 @@ mod tests {
     #[test]
     fn test_tutorial_survives_descent() {
         let mut engine = Engine::new();
-        engine.state.meta.tutorial.step = 9;
+        engine.state.meta.tutorial.step = 8;
         engine.state.run.peak_echo = Decimal::from_parts(1.0, 6).unwrap();
         engine.apply(Action::Descend).unwrap();
-        assert_eq!(engine.state.meta.tutorial.step, 9);
+        assert_eq!(engine.state.meta.tutorial.step, 8);
         assert!(!engine.tutorial().completed);
         assert_eq!(engine.tutorial().chapter, 2);
     }

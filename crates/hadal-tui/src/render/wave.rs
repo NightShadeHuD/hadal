@@ -1,4 +1,4 @@
-//! Waveform renderer: scrolling triangle wave with carrier/tuned band labels.
+//! Waveform renderer: scrolling triangle wave with carrier band label.
 
 use ratatui::Frame;
 use ratatui::layout::Rect;
@@ -24,9 +24,7 @@ pub fn render(frame: &mut Frame, area: Rect, ui: &UiState<'_>) {
         return;
     }
     let p = &ui.palette;
-    let matched = ui.view.carrier_matched();
     let carrier = ui.view.carrier_band() + 1;
-    let tuned = ui.view.tuned_band();
 
     let off: i32 = if ui.anim.reduce_motion {
         0
@@ -45,7 +43,7 @@ pub fn render(frame: &mut Frame, area: Rect, ui: &UiState<'_>) {
         canvas.fill_rect(0, 0, canvas_w, canvas_h * 2, p.bg);
 
         let pixel_h = canvas_h * 2;
-        let colour = if matched { p.accent } else { p.dim };
+        let colour = p.accent; // carrier multiplier is always active
         let mut prev: Option<(i32, i32)> = None;
         for x in 0..canvas_w {
             let row = triangle_row(x, off, pixel_h);
@@ -66,14 +64,12 @@ pub fn render(frame: &mut Frame, area: Rect, ui: &UiState<'_>) {
     }
 
     // --- Label row ---------------------------------------------------
-    let label = if matched {
-        format!(" CARRIER {:02}  TUNED", carrier)
-    } else {
-        format!(" CARRIER {:02} ", carrier)
-    };
-    let fg = if matched { p.accent } else { p.amber };
+    let label = format!(" CARRIER {:02}", carrier);
     frame.render_widget(
-        Paragraph::new(Line::from(Span::styled(label, Style::default().fg(fg)))),
+        Paragraph::new(Line::from(Span::styled(
+            label,
+            Style::default().fg(p.accent),
+        ))),
         Rect::new(area.left(), area.top(), area.width, 1),
     );
 
@@ -92,26 +88,6 @@ pub fn render(frame: &mut Frame, area: Rect, ui: &UiState<'_>) {
         cell.set_fg(p.accent);
         cell.set_bg(p.bg);
         cell.set_style(Style::default().add_modifier(Modifier::empty()));
-    }
-
-    // Tuned-band strip: a bright run of cells on the label row, one per band.
-    const BANDS: u16 = 6;
-    let strip_len = BANDS * 2;
-    if area.width > strip_len {
-        let strip_x0 = area.left() + area.width - strip_len - 1;
-        for b in 0..BANDS {
-            let bright = b == u16::from(tuned);
-            let ch = if bright { '=' } else { '-' };
-            for half in 0..2 {
-                let x = strip_x0 + b * 2 + half;
-                if let Some(cell) = frame.buffer_mut().cell_mut((x, area.top())) {
-                    cell.set_char(ch);
-                    cell.set_fg(if bright { p.accent } else { p.dim });
-                    cell.set_bg(p.bg);
-                    cell.set_style(Style::default().add_modifier(Modifier::empty()));
-                }
-            }
-        }
     }
 }
 

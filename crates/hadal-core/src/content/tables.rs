@@ -24,8 +24,6 @@ pub const PULSE_SECONDS: f64 = 10.0;
 pub const PULSE_FLOOR: f64 = 10.0;
 /// Carrier band cycle length in ticks.
 pub const CARRIER_CYCLE_TICKS: u16 = 900;
-/// Carrier match global multiplier.
-pub const CARRIER_MATCH_MULT: f64 = 1.5;
 /// Descent threshold as a base-10 exponent (1e6).
 pub const DESCENT_THRESHOLD_EXP: i64 = 6;
 /// Starting depth in metres.
@@ -249,11 +247,10 @@ const fn hull(id: HullId, cost: u32, prereq: Option<HullId>, global_mult: Option
     }
 }
 
-/// The seventeen hulls, in [`HullId`] order.
-pub const HULLS: [HullDef; 17] = [
+/// The sixteen hulls, in [`HullId`] order.
+pub const HULLS: [HullDef; 16] = [
     hull(HullId::AutoPulse, 1, None, None),
     hull(HullId::BallastRecall, 2, None, None),
-    hull(HullId::TunedBallast, 3, Some(HullId::BallastRecall), None),
     hull(HullId::AutoBuyI, 5, Some(HullId::AutoPulse), None),
     hull(HullId::DeepMemory, 8, None, Some(1.25)),
     HullDef {
@@ -296,7 +293,7 @@ pub const HULLS: [HullDef; 17] = [
     HullDef {
         id: HullId::TidalLoop,
         cost: 200,
-        prereq: Some(HullId::TunedBallast),
+        prereq: Some(HullId::BallastRecall),
         global_mult: None,
         pulse_mult: None,
         fathom_mult: Some(1.5),
@@ -333,7 +330,6 @@ pub fn hull_effect_text(id: HullId) -> &'static str {
     match id {
         HullId::AutoPulse => "Fires a pulse whenever the capacitor is full.",
         HullId::BallastRecall => "Start every run with 5 Hydrophones.",
-        HullId::TunedBallast => "Auto-tune to the carrier on every change.",
         HullId::AutoBuyI => "Auto-buy Hydrophones and Drifters.",
         HullId::DeepMemory => "Global production ×1.25.",
         HullId::CoiledHull => "Pulse yield ×2.",
@@ -379,8 +375,8 @@ pub struct AchievementDef {
     pub description: &'static str,
 }
 
-/// The eleven achievements, in [`AchievementId`] order.
-pub const ACHIEVEMENTS: [AchievementDef; 11] = [
+/// The ten achievements, in [`AchievementId`] order.
+pub const ACHIEVEMENTS: [AchievementDef; 10] = [
     AchievementDef {
         id: AchievementId::FirstContact,
         name: "First Contact",
@@ -427,11 +423,6 @@ pub const ACHIEVEMENTS: [AchievementDef; 11] = [
         description: "Earn 100 lifetime Fathoms.",
     },
     AchievementDef {
-        id: AchievementId::AllBands,
-        name: "All Bands",
-        description: "Tune every carrier band.",
-    },
-    AchievementDef {
         id: AchievementId::Signal,
         name: "Signal",
         description: "Reach a best peak of 1e12.",
@@ -444,16 +435,14 @@ pub fn achievement_def(id: AchievementId) -> &'static AchievementDef {
 }
 
 /// The ten log IDs, in [`LogId`] order.
-pub const LOGS: [LogId; 10] = [
+pub const LOGS: [LogId; 8] = [
     LogId::Boot,
     LogId::FirstPulse,
     LogId::FirstHydro,
-    LogId::CarrierLock,
     LogId::FirstDescent,
     LogId::Depth9000,
     LogId::Peak1e9,
     LogId::Fathoms100,
-    LogId::AllBands,
     LogId::AutoPulse,
 ];
 
@@ -472,7 +461,6 @@ pub fn achievement_reached(id: AchievementId, state: &GameState) -> bool {
         AchievementId::FirstDescent => meta.stats.descents >= 1,
         AchievementId::SixDeep => meta.stats.descents >= 6,
         AchievementId::Century => meta.lifetime_fathoms >= 100,
-        AchievementId::AllBands => meta.bands_seen.iter().all(|seen| *seen),
         AchievementId::Signal => {
             !meta.stats.best_peak.is_zero() && meta.stats.best_peak.exponent10() >= 12
         }
@@ -488,12 +476,10 @@ pub fn log_triggered(id: LogId, state: &GameState) -> bool {
         LogId::Boot => true,
         LogId::FirstPulse => meta.stats.pulses_manual >= 1,
         LogId::FirstHydro => owned(GeneratorId::Hydrophone) >= 1,
-        LogId::CarrierLock => meta.stats.bands_matched >= 1,
         LogId::FirstDescent => meta.stats.descents >= 1,
         LogId::Depth9000 => meta.depth_m >= 9000,
         LogId::Peak1e9 => !meta.stats.best_peak.is_zero() && meta.stats.best_peak.exponent10() >= 9,
         LogId::Fathoms100 => meta.lifetime_fathoms >= 100,
-        LogId::AllBands => meta.bands_seen.iter().all(|seen| *seen),
         LogId::AutoPulse => meta.stats.pulses_auto >= 1,
     }
 }
@@ -612,12 +598,11 @@ mod tests {
     #[test]
     fn test_hull_table_exact() {
         let costs = [
-            1u32, 2, 3, 5, 8, 12, 20, 25, 30, 40, 50, 80, 120, 200, 350, 600, 50000,
+            1u32, 2, 5, 8, 12, 20, 25, 30, 40, 50, 80, 120, 200, 350, 600, 50000,
         ];
-        let prereqs: [Option<HullId>; 17] = [
+        let prereqs: [Option<HullId>; 16] = [
             None,
             None,
-            Some(HullId::BallastRecall),
             Some(HullId::AutoPulse),
             None,
             Some(HullId::DeepMemory),
@@ -628,7 +613,7 @@ mod tests {
             Some(HullId::DeepMemory),
             Some(HullId::AutoBuyII),
             Some(HullId::LongStorage),
-            Some(HullId::TunedBallast),
+            Some(HullId::BallastRecall),
             Some(HullId::ExtendedBallast),
             Some(HullId::NullArray),
             Some(HullId::TidalLoop),

@@ -2,6 +2,7 @@
 
 use hadal_core::StateView;
 use hadal_core::TICKS_PER_SECOND;
+use hadal_core::content::ids::{AchievementId, LogId};
 use hadal_core::content::story::log_text;
 use hadal_core::content::tables;
 use ratatui::Frame;
@@ -109,7 +110,6 @@ pub fn content_rows(view: StateView<'_>, width: usize, ascii: bool) -> Vec<Archi
     rows.push(stat("manual pulses", count(view.pulses_manual())));
     rows.push(stat("auto pulses", count(view.pulses_auto())));
     rows.push(stat("purchases", count(view.purchases())));
-    rows.push(stat("bands matched", count(view.bands_matched())));
     rows.push(stat("total uptime", format_uptime(view.total_ticks())));
     rows.push(stat(
         "current depth",
@@ -201,9 +201,12 @@ pub fn render(frame: &mut Frame, ui: &UiState<'_>) -> HitMap {
         Span::styled("ARCHIVE ", text(p)),
     ]);
     let right = Line::from(vec![
-        Span::styled(format!(" LOGS {recorded}/10 "), dim(p)),
+        Span::styled(format!(" LOGS {recorded}/{}", LogId::ALL.len()), dim(p)),
         Span::styled(format!(" {}{} ", g.h_line, g.h_line), dim(p)),
-        Span::styled(format!("ACH {unlocked}/11 "), dim(p)),
+        Span::styled(
+            format!("ACH {unlocked}/{}", AchievementId::ALL.len()),
+            dim(p),
+        ),
     ]);
     let block = titled_frame(ui.ascii, &p, left, right);
     let inner = block.inner(area);
@@ -523,7 +526,7 @@ mod tests {
             .iter()
             .filter(|row| row.kind == RowKind::LogLocked)
             .count();
-        assert_eq!(locked_logs, 9);
+        assert_eq!(locked_logs, 7);
     }
 
     #[test]
@@ -647,7 +650,7 @@ mod tests {
         );
 
         let rows = panel_rows(&ui);
-        for n in 1..=10 {
+        for n in 1..=tables::LOGS.len() {
             let token = format!("{n:02}");
             let count: usize = rows.iter().map(|row| row.matches(&token).count()).sum();
             assert_eq!(count, 1, "log index {token} should appear exactly once");

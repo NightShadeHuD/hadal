@@ -10,7 +10,6 @@ expression: "draw(80, 24, &ui)"
 ││  Peak         Highest Echo balance this run; Descent checks it.            ││
 ││  Pulse        SPACE converts 10 s of current production into Echo.         ││
 ││  Carrier      The repeating frequency band K-9 is receiving.               ││
-││  Tune         f selects a band; matching the carrier is worth ×1.5.        ││
 ││  Generator    A producer bought with Echo; costs rise per unit.            ││
 ││  Signal Chain One-time upgrades bought with Echo; reset by Descent.        ││
 ││  Descent      Reset at 1.00M Peak to earn Fathoms and sink 500 m.          ││
@@ -22,7 +21,8 @@ expression: "draw(80, 24, &ui)"
 ││                                                                            ││
 ││TUTORIAL REFERENCE                                                          ││
 ││FIRST SIGNAL                                                                ││
-││  K-9 hears a six-band signal. Build the array, tune the carrier, reach 1M  ││
+││  K-9 hears a six-band signal. Build the array and reach 1M Peak.           ││
+││                                                                            ││
 ││Up/Down scroll   PgUp/PgDn page   Esc close                                 ││
 │└────────────────────────────────────────────────────────────────────────────┘│
 └──────────────────────────────────────────────────────────────────────────────┘

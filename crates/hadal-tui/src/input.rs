@@ -27,8 +27,6 @@ const BUY_WINDOW_MS: u64 = 1000;
 pub enum Command {
     /// Fire a manual pulse (requires a full capacitor).
     Pulse,
-    /// Advance the tuned band to the next carrier band.
-    TuneNext,
     /// Buy `quantity` of a generator.
     Buy(GeneratorId, BuyQuantity),
     /// Persist the current state immediately.
@@ -122,7 +120,6 @@ fn map_normal(key: KeyEvent) -> Option<Command> {
     }
     match key.code {
         KeyCode::Char(' ') => Some(Command::Pulse),
-        KeyCode::Char('f') => Some(Command::TuneNext),
         KeyCode::Char('h') => Some(Command::Buy(GeneratorId::Hydrophone, BuyQuantity::One)),
         KeyCode::Char('H') => Some(Command::Buy(GeneratorId::Hydrophone, BuyQuantity::Max)),
         KeyCode::Char('d') => Some(Command::Buy(GeneratorId::Drifter, BuyQuantity::One)),
@@ -271,7 +268,6 @@ pub fn tutorial_allows(step: TutorialStepId, cmd: Command) -> bool {
                     | Command::Buy(GeneratorId::Hydrophone, BuyQuantity::Max)
                     | Command::Buy(GeneratorId::Drifter, BuyQuantity::One)
                     | Command::Buy(GeneratorId::Drifter, BuyQuantity::Max)
-                    | Command::TuneNext
                     | Command::FocusUpgrades
                     | Command::FocusPrev
                     | Command::FocusNext
@@ -280,14 +276,10 @@ pub fn tutorial_allows(step: TutorialStepId, cmd: Command) -> bool {
                     | Command::OpenSonar
             )
         }
-        TutorialStepId::Tune => {
-            matches!(cmd, Command::Pulse | Command::TuneNext | Command::OpenSonar)
-        }
         TutorialStepId::Peak => {
             matches!(
                 cmd,
                 Command::Pulse
-                    | Command::TuneNext
                     | Command::Buy(GeneratorId::Hydrophone, BuyQuantity::One)
                     | Command::Buy(GeneratorId::Hydrophone, BuyQuantity::Max)
                     | Command::Buy(GeneratorId::Drifter, BuyQuantity::One)
@@ -328,7 +320,6 @@ pub fn tutorial_allows(step: TutorialStepId, cmd: Command) -> bool {
             matches!(
                 cmd,
                 Command::Pulse
-                    | Command::TuneNext
                     | Command::Buy(GeneratorId::Hydrophone, BuyQuantity::One)
                     | Command::Buy(GeneratorId::Hydrophone, BuyQuantity::Max)
                     | Command::Buy(GeneratorId::Drifter, BuyQuantity::One)
@@ -381,7 +372,6 @@ mod tests {
     fn maps_every_phase_one_binding() {
         let cases = [
             (KeyCode::Char(' '), Command::Pulse),
-            (KeyCode::Char('f'), Command::TuneNext),
             (
                 KeyCode::Char('h'),
                 Command::Buy(GeneratorId::Hydrophone, BuyQuantity::One),
@@ -700,7 +690,6 @@ mod tests {
             TutorialStepId::SecondGenerator,
             TutorialStepId::Drifter,
             TutorialStepId::Upgrade,
-            TutorialStepId::Tune,
             TutorialStepId::Peak,
             TutorialStepId::Descend,
             TutorialStepId::Hull,
@@ -746,8 +735,6 @@ mod tests {
             Command::FocusUpgrades
         ));
         assert!(tutorial_allows(TutorialStepId::Upgrade, Command::OpenSonar));
-        assert!(tutorial_allows(TutorialStepId::Tune, Command::TuneNext));
-        assert!(tutorial_allows(TutorialStepId::Tune, Command::OpenSonar));
         assert!(tutorial_allows(
             TutorialStepId::Peak,
             Command::Buy(GeneratorId::SonarMast, BuyQuantity::One)
@@ -780,7 +767,6 @@ mod tests {
         ));
         assert!(!tutorial_allows(TutorialStepId::Pulse, Command::OpenSystem));
         assert!(!tutorial_allows(TutorialStepId::Pulse, Command::Cancel));
-        assert!(!tutorial_allows(TutorialStepId::Pulse, Command::TuneNext));
 
         // FirstGenerator: blocks Drifter buy, cancel, other screens.
         assert!(!tutorial_allows(
@@ -831,17 +817,6 @@ mod tests {
             Command::OpenDescent
         ));
 
-        // Tune: blocks FocusUpgrades, cancel, buy, other screens.
-        assert!(!tutorial_allows(
-            TutorialStepId::Tune,
-            Command::FocusUpgrades
-        ));
-        assert!(!tutorial_allows(TutorialStepId::Tune, Command::Cancel));
-        assert!(!tutorial_allows(
-            TutorialStepId::Tune,
-            Command::Buy(GeneratorId::Hydrophone, BuyQuantity::One)
-        ));
-
         // Peak: blocks OpenSystem, open descent, confirm descent.
         assert!(!tutorial_allows(TutorialStepId::Peak, Command::OpenSystem));
         assert!(!tutorial_allows(TutorialStepId::Peak, Command::OpenDescent));
@@ -872,7 +847,6 @@ mod tests {
             Command::Buy(GeneratorId::Drifter, BuyQuantity::One)
         ));
         assert!(!tutorial_allows(TutorialStepId::Hull, Command::OpenSystem));
-        assert!(!tutorial_allows(TutorialStepId::Hull, Command::TuneNext));
 
         // SecondDescent: blocks Save (allowed via always), OpenSystem, StartReset.
         assert!(!tutorial_allows(
@@ -928,7 +902,6 @@ mod tests {
             TutorialStepId::SecondGenerator,
             TutorialStepId::Drifter,
             TutorialStepId::Upgrade,
-            TutorialStepId::Tune,
             TutorialStepId::Peak,
             TutorialStepId::Descend,
             TutorialStepId::Hull,
@@ -959,7 +932,6 @@ mod tests {
                 TutorialTarget::PulseBar
                 | TutorialTarget::Generator(_)
                 | TutorialTarget::ChainPanel
-                | TutorialTarget::TuneStrip
                 | TutorialTarget::PeakReadout => Some(Command::OpenSonar),
                 TutorialTarget::Hull(_) | TutorialTarget::DescentTab => Some(Command::OpenDescent),
                 TutorialTarget::SystemTab => Some(Command::OpenSystem),

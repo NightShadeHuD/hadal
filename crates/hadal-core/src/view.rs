@@ -16,7 +16,6 @@ pub const DESCENT_RESET_SCOPE: &[&str] = &[
     "Generators",
     "Signal Chain upgrades",
     "Pulse capacitor",
-    "Carrier tuning",
     "Run tick counters",
 ];
 
@@ -266,16 +265,6 @@ impl StateView<'_> {
         self.state.run.carrier_band
     }
 
-    /// Current tuned band.
-    pub fn tuned_band(&self) -> u8 {
-        self.state.run.tuned_band
-    }
-
-    /// Whether the tuned band matches the carrier.
-    pub fn carrier_matched(&self) -> bool {
-        self.state.run.tuned_band == self.state.run.carrier_band
-    }
-
     /// Current pulse capacitor charge in ticks.
     pub fn pulse_charge_ticks(&self) -> u16 {
         self.state.run.charge_ticks
@@ -337,11 +326,6 @@ impl StateView<'_> {
     /// Total ticks simulated.
     pub fn total_ticks(&self) -> u64 {
         self.state.meta.stats.total_ticks
-    }
-
-    /// Times a tuning action matched the carrier.
-    pub fn bands_matched(&self) -> u32 {
-        self.state.meta.stats.bands_matched
     }
 
     // -------------------------------------------------------------

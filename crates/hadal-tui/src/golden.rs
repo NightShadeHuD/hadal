@@ -139,8 +139,6 @@ fn tutorial_engine(step: u8) -> Engine {
             "step": step,
             "completed": false,
             "skipped": false,
-            "seen_carrier_change": true,
-            "tuned_since_change": true,
             "manual_opened": true,
             "manual_closed": true,
             "system_opened": true,
@@ -190,7 +188,7 @@ fn generator_columns_align_with_fixed_gutter() {
 #[test]
 fn coach_band_and_target_never_overlap() {
     for &(width, height) in &[(80u16, 24u16), (100, 30)] {
-        for step in 0u8..=12 {
+        for step in 0u8..=11 {
             let engine = tutorial_engine(step);
             let fixture = Fixture::new(engine);
             for screen in [Screen::Sonar, Screen::Descent, Screen::System] {
@@ -766,7 +764,7 @@ fn selection_explainer_covers_focus_and_hover() {
     let mut hover = fixture.ui(Screen::Sonar, false);
     hover.hovered = Some(hadal_core::content::ids::GeneratorId::Hydrophone);
     let sonar = draw(100, 30, &hover);
-    assert!(sonar.contains("Hydrophone: +0.75/s each"), "{sonar}");
+    assert!(sonar.contains("Hydrophone: +0.50/s each"), "{sonar}");
     assert!(sonar.contains("next unit costs 10 Echo"), "{sonar}");
 }
 
@@ -1647,7 +1645,7 @@ fn l1_toasts_banner_notice_preserve_layout() {
 
     let mut ui = coach_ui(&fixture, Screen::Sonar, false);
     ui.banner = Some("save failed");
-    ui.notice = Some("tuning drift detected");
+    ui.notice = Some("carrier drift detected");
     let toasts = vec![
         "toast alpha".to_string(),
         "toast beta".to_string(),

@@ -5,7 +5,7 @@ pub const HEIGHT: u16 = 5;
 
 use crate::render::HitMap;
 use hadal_core::Decimal;
-use hadal_core::content::tutorial::{TutorialStepId, TutorialTarget};
+use hadal_core::content::tutorial::{STEPS, TutorialStepId, TutorialTarget};
 use hadal_core::engine::TutorialProgress;
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
@@ -56,7 +56,6 @@ fn owner_tab(target: TutorialTarget) -> Option<Tab> {
         TutorialTarget::PulseBar
         | TutorialTarget::Generator(_)
         | TutorialTarget::ChainPanel
-        | TutorialTarget::TuneStrip
         | TutorialTarget::PeakReadout => Some(Tab::Sonar),
         TutorialTarget::Hull(_) | TutorialTarget::DescentTab => Some(Tab::Descent),
         TutorialTarget::SystemTab => Some(Tab::System),
@@ -101,7 +100,6 @@ pub fn target_tab(ui: &UiState<'_>) -> Option<Tab> {
         TutorialTarget::PulseBar
         | TutorialTarget::Generator(_)
         | TutorialTarget::ChainPanel
-        | TutorialTarget::TuneStrip
         | TutorialTarget::PeakReadout => {
             if matches!(ui.screen, crate::render::Screen::Sonar) {
                 None
@@ -124,7 +122,6 @@ pub fn target_name(target: TutorialTarget) -> &'static str {
         TutorialTarget::Generator(hadal_core::content::ids::GeneratorId::SonarMast) => "SONAR MAST",
         TutorialTarget::Generator(hadal_core::content::ids::GeneratorId::TidalCore) => "TIDAL CORE",
         TutorialTarget::ChainPanel => "SIGNAL CHAIN",
-        TutorialTarget::TuneStrip => "TUNE",
         TutorialTarget::PeakReadout => "PEAK",
         TutorialTarget::DescentTab => "DESCENT TAB",
         TutorialTarget::Hull(_) => "HULL AUTO-PULSE",
@@ -317,18 +314,6 @@ fn status(ui: &UiState<'_>) -> (bool, String, bool) {
                 )
             }
         }
-        Some(TutorialStepId::Tune) => {
-            let matched = view.carrier_matched();
-            (
-                !matched,
-                if matched {
-                    "wait for the carrier to drift".to_owned()
-                } else {
-                    format!("f tune to CARRIER {:02}", view.carrier_band() + 1)
-                },
-                false,
-            )
-        }
         Some(TutorialStepId::Peak) => (
             view.can_descend(),
             if view.can_descend() {
@@ -378,8 +363,9 @@ fn coach_lines<'a>(ui: &'a UiState<'a>, width: usize, target_name: String) -> Ve
     let index = tutorial.index.saturating_add(1);
     let sep = if ui.ascii { " - " } else { " · " };
     let header_left = format!(
-        "  TUTORIAL {:02}/13{sep}{}",
+        "  TUTORIAL {:02}/{:02}{sep}{}",
         index,
+        STEPS.len(),
         chapter_name(tutorial.chapter)
     );
     let header_target = if target_name.is_empty() {

@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Removed carrier tuning, Tuned Ballast, and dead band stats; the six-band carrier alphabet is retained for decoding.
 - v0.3.0 (schema v2) saves migrate to schema v3: Charts are kept and hull costs refunded, with a one-time REFIT COMPLETE card.
 
 ## [0.3.0] - 2026-11-28

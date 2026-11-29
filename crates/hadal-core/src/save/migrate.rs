@@ -117,7 +117,7 @@ fn migrate_1_to_2(mut value: Value) -> Result<Value, String> {
 /// Schema 2 → 3: v0.3.0 → Beacon Nine refit.
 ///
 /// Keeps: Charts (fathoms), era_fathoms, lifetime_fathoms, lifetime stats,
-/// achievements, logs, bands_seen, tutorial, auto_buy.
+/// achievements, logs, tutorial, auto_buy.
 /// Refunds: every hull cost back into Charts (fathoms).
 /// Resets: run (fresh), depth_m, auto_descend_at, hulls.
 /// Tutorial: complete if descents ≥ 1, else step 1.
@@ -146,7 +146,6 @@ fn migrate_2_to_3(mut value: Value) -> Result<Value, String> {
         run.insert("upgrades".to_owned(), Value::Array(Vec::new()));
         run.insert("charge_ticks".to_owned(), Value::from(250u64));
         run.insert("carrier_band".to_owned(), Value::from(0u64));
-        run.insert("tuned_band".to_owned(), Value::from(0u64));
         run.insert("carrier_ticks".to_owned(), Value::from(0u64));
         run.insert("run_ticks".to_owned(), Value::from(0u64));
     }
@@ -170,6 +169,13 @@ fn migrate_2_to_3(mut value: Value) -> Result<Value, String> {
         .and_then(Value::as_u64)
         .unwrap_or(0);
 
+    // Strip v2 fields removed in v3 (bands_seen, bands_matched) so that
+    // #[serde(deny_unknown_fields)] does not reject the deserialization.
+    meta.remove("bands_seen");
+    if let Some(stats) = meta.get_mut("stats").and_then(Value::as_object_mut) {
+        stats.remove("bands_matched");
+    }
+
     // Refund hull costs: sum of all owned hull costs back into fathoms.
     let refund_total: u32 = if let Some(arr) = hulls_value.as_array() {
         let mut total = 0u32;
@@ -177,8 +183,8 @@ fn migrate_2_to_3(mut value: Value) -> Result<Value, String> {
             if let Some(hull_id_str) = hull_id_val.as_str() {
                 match hull_id_str {
                     "auto_pulse" => total += 1,
-                    "ballast_recall" => total += 2,
                     "tuned_ballast" => total += 3,
+                    "ballast_recall" => total += 2,
                     "auto_buy_i" => total += 5,
                     "deep_memory" => total += 8,
                     "coiled_hull" => total += 12,

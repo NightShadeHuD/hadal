@@ -187,7 +187,6 @@ pub fn hull_name(id: HullId) -> &'static str {
     match id {
         HullId::AutoPulse => "Auto-Pulse",
         HullId::BallastRecall => "Ballast Recall",
-        HullId::TunedBallast => "Tuned Ballast",
         HullId::AutoBuyI => "Auto-Buy I",
         HullId::DeepMemory => "Deep Memory",
         HullId::CoiledHull => "Coiled Hull",
@@ -224,7 +223,6 @@ pub const HULL_BRANCHES: [(&str, &[HullId]); 4] = [
         &[
             HullId::AutoPulse,
             HullId::BallastRecall,
-            HullId::TunedBallast,
             HullId::AutoBuyI,
             HullId::AutoBuyII,
             HullId::BallastGovernor,
@@ -343,12 +341,6 @@ pub fn objective_line(view: StateView<'_>, ascii: bool) -> String {
     }
     if view.upgrade_count() == 0 && view.upgrade_affordable(UpgradeId::ImpedanceMatch) {
         return format!("u  buy Impedance Match: all production {mult}2 this run.");
-    }
-    if !view.carrier_matched() {
-        return format!(
-            "f  tune to CARRIER {:02}. A match is worth {mult}1.5.",
-            view.carrier_band() + 1
-        );
     }
     let progress = descent_progress(view);
     if !view.can_descend() {
@@ -511,7 +503,7 @@ mod tests {
     fn hull_branches_cover_every_hull_exactly_once() {
         let flat = flattened_hulls();
         assert_eq!(flat.len(), HullId::ALL.len());
-        assert_eq!(flat.len(), 17);
+        assert_eq!(flat.len(), 16);
         for id in HullId::ALL {
             let count = flat.iter().filter(|hull| *hull == id).count();
             assert_eq!(count, 1, "{id} appears {count} times");
@@ -649,21 +641,7 @@ mod tests {
             line(&engine)
         );
 
-        // 5. Carrier mismatch.
-        let engine = engine_with(|value| {
-            value["meta"]["stats"]["pulses_manual"] = serde_json::json!(1);
-            value["run"]["charge_ticks"] = serde_json::json!(0);
-            value["run"]["echo"] = serde_json::json!("0");
-            value["run"]["generators"] = serde_json::json!([1, 0, 0, 0]);
-            value["run"]["upgrades"] = serde_json::json!([]);
-            value["run"]["carrier_band"] = serde_json::json!(2);
-            value["run"]["tuned_band"] = serde_json::json!(0);
-        });
-        let mismatch = line(&engine);
-        assert!(mismatch.contains("tune to CARRIER 03"), "{mismatch}");
-        assert!(mismatch.contains("1.5"));
-
-        // 6. Peak below threshold.
+        // 5. Peak below threshold.
         let engine = engine_with(|value| {
             value["meta"]["stats"]["pulses_manual"] = serde_json::json!(1);
             value["run"]["charge_ticks"] = serde_json::json!(0);
@@ -671,14 +649,13 @@ mod tests {
             value["run"]["generators"] = serde_json::json!([1, 0, 0, 0]);
             value["run"]["upgrades"] = serde_json::json!([]);
             value["run"]["carrier_band"] = serde_json::json!(0);
-            value["run"]["tuned_band"] = serde_json::json!(0);
             value["run"]["peak_echo"] = serde_json::json!("0");
         });
         let peak = line(&engine);
         assert!(peak.contains("DESCENT needs 1.00M Peak Echo"), "{peak}");
         assert!(peak.contains("You are at 0%"));
 
-        // 7. Descent available.
+        // 6. Descent available.
         let engine = engine_with(|value| {
             value["meta"]["stats"]["pulses_manual"] = serde_json::json!(1);
             value["run"]["charge_ticks"] = serde_json::json!(0);
@@ -686,16 +663,11 @@ mod tests {
             value["run"]["generators"] = serde_json::json!([1, 0, 0, 0]);
             value["run"]["upgrades"] = serde_json::json!(["impedance_match"]);
             value["run"]["carrier_band"] = serde_json::json!(0);
-            value["run"]["tuned_band"] = serde_json::json!(0);
             value["run"]["peak_echo"] = serde_json::json!("5000000");
         });
         let descent = line(&engine);
         assert!(descent.starts_with("2 > p > y"), "{descent}");
         assert!(descent.contains("descend for +"), "{descent}");
-
-        // ASCII multiplier variant.
-        let ascii = objective_line(engine.view(), true);
-        assert!(ascii.contains("x1.5") || ascii.contains("descend"));
     }
 
     #[test]
@@ -704,7 +676,7 @@ mod tests {
         let generator = generator_selection(engine.view(), GeneratorId::Hydrophone);
         assert_eq!(
             generator,
-            "Hydrophone: +0.75/s each; next unit costs 10 Echo."
+            "Hydrophone: +0.50/s each; next unit costs 10 Echo."
         );
 
         let engine = engine_with(|value| {

@@ -134,11 +134,7 @@ pub fn render(frame: &mut Frame, ui: &UiState<'_>, revealed: usize) {
     } else {
         (ui.anim.frame_ms / 35) as i32
     };
-    let colour = if ui.view.carrier_matched() {
-        p.accent
-    } else {
-        p.dim
-    };
+    let colour = p.accent; // carrier multiplier is always active
     for row in (top + WAVE_ROW)..(top + WAVE_ROW + i32::from(wave_rows)) {
         fill_row(frame, area, row, p.bg);
     }

@@ -5,21 +5,15 @@
 //! Three simulation profiles run the exact same 10 Hz tick loop with
 //! deterministic, policy-driven actions applied *before* each tick:
 //!
-//! - **active** — pulse when full, tune on carrier change, buy all affordable
-//!   upgrades and hulls (cheapest-first), descend immediately when available,
-//!   buy highest-ROI generator each second.
-//! - **idle** — same purchases/hulls/descents, but **never** pulse and **never**
-//!   tune.  Pure passive production — the player is AFK.
+//! - **active** — pulse when full, buy all affordable upgrades and hulls
+//!   (cheapest-first), descend immediately when available, buy highest-ROI
+//!   generator each second.
+//! - **idle** — same purchases/hulls/descents as active, but **never** pulse.
+//!   Pure passive production — the player is AFK.
 //! - **offline** — builds a scripted midgame fixture (all automation hulls,
 //!   key upgrades, ~50 era Fathoms), then runs exactly one
 //!   `simulate_offline(engine, hours * 3600)` call and reports the
-//!   [`OfflineReport`].
-//!
-//! # Tuning
-//!
-//! Only constants in `hadal-core::content::tables` may be adjusted to make the
-//! bands in [`BANDS`] pass.  Formulas, reset scope, tick order, and layer
-//! semantics are fixed.
+//!   [`OfflineReport`]).
 
 #![forbid(unsafe_code)]
 
@@ -261,7 +255,7 @@ fn run_active(hours: u64) -> SimResult {
         let elapsed = tick / TICKS_PER_SECOND;
 
         // --- Policy actions (before tick) ---
-        let (can_pulse, carrier_band, can_descend) = {
+        let (can_pulse, _carrier_band, can_descend) = {
             let view = engine.view();
             (view.can_pulse(), view.carrier_band(), view.can_descend())
         };
@@ -276,7 +270,6 @@ fn run_active(hours: u64) -> SimResult {
         }
         buy_all_affordable_upgrades(&mut engine);
         buy_all_affordable_hulls(&mut engine);
-        let _ = engine.apply(Action::SetTuning { band: carrier_band });
         let at_checkin = elapsed > 0 && elapsed.is_multiple_of(DESCENT_CHECKIN_SECS);
         if can_descend && at_checkin {
             let _ = engine.apply(Action::Descend);
@@ -311,8 +304,8 @@ fn run_active(hours: u64) -> SimResult {
 // Idle policy
 // ---------------------------------------------------------------------------
 
-/// Idle policy: same purchases/hulls/descents as active, but **never** pulse
-/// and **never** tune.  Pure passive production — the player is AFK.
+/// Idle policy: same purchases/hulls/descents as active, but **never** pulse.
+/// Pure passive production — the player is AFK.
 ///
 /// This records `first_availability_seconds` (when descent *becomes* available)
 /// and `first_descent_performed_seconds` (when the policy actually descends).

@@ -96,7 +96,7 @@ fn settings_rows(ui: &UiState<'_>, width: usize) -> Vec<SystemRow> {
     let tutorial = match ui.tutorial {
         Some(view) if view.completed => "COMPLETE".to_owned(),
         Some(view) if view.skipped => "SKIPPED".to_owned(),
-        Some(view) => format!("STEP {}/13", view.index.saturating_add(1)),
+        Some(view) => format!("STEP {}/12", view.index.saturating_add(1)),
         None => "UNAVAILABLE".to_owned(),
     };
     push_setting(&mut rows, 10, "TUTORIAL".to_owned(), &tutorial);
@@ -128,7 +128,6 @@ fn hull_summary(ui: &UiState<'_>, width: usize) -> Vec<String> {
     let sep = if ui.ascii { " / " } else { " · " };
     let candidates = [
         (HullId::AutoPulse, "auto-pulse", "pulse"),
-        (HullId::TunedBallast, "tuned ballast", "tune"),
         (HullId::ChainAutomator, "chain automator", "chain"),
     ];
     let mut full: Vec<String> = Vec::new();
@@ -421,7 +420,6 @@ mod tests {
             .join("\n");
         assert!(joined.contains("HULLS:"));
         assert!(joined.contains("auto-pulse"));
-        assert!(joined.contains("tuned ballast"));
         assert!(joined.contains("chain automator"));
         assert!(joined.contains("governor OFF"));
         assert!(!joined.contains("AUTO   pulse ON"));

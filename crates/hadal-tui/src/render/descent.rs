@@ -827,7 +827,7 @@ fn render_hull_row(frame: &mut Frame, area: Rect, id: HullId, index: usize, ui: 
             if focused { bold_amber(p) } else { dim(p) },
         ),
         Span::styled(
-            format!("{:<17}", model::hull_name(id)),
+            format!("{:<16}", model::hull_name(id)),
             if focused || targeted {
                 bold_amber(p)
             } else {
@@ -994,7 +994,7 @@ mod tests {
                 HullRow::Branch(_) => None,
             })
             .collect();
-        assert_eq!(hulls.len(), 17);
+        assert_eq!(hulls.len(), 16);
         for id in HullId::ALL {
             assert_eq!(hulls.iter().filter(|h| *h == id).count(), 1, "{id}");
         }

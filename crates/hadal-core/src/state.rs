@@ -26,7 +26,6 @@ pub struct Stats {
     pub(crate) purchases: u32,
     pub(crate) descents: u32,
     pub(crate) total_ticks: u64,
-    pub(crate) bands_matched: u32,
 }
 
 impl Default for Stats {
@@ -39,7 +38,6 @@ impl Default for Stats {
             purchases: 0,
             descents: 0,
             total_ticks: 0,
-            bands_matched: 0,
         }
     }
 }
@@ -54,8 +52,6 @@ pub struct TutorialState {
     pub(crate) step: u8,
     pub(crate) completed: bool,
     pub(crate) skipped: bool,
-    pub(crate) seen_carrier_change: bool,
-    pub(crate) tuned_since_change: bool,
     pub(crate) manual_opened: bool,
     pub(crate) manual_closed: bool,
     pub(crate) system_opened: bool,
@@ -68,8 +64,6 @@ impl Default for TutorialState {
             step: 0,
             completed: true,
             skipped: false,
-            seen_carrier_change: false,
-            tuned_since_change: false,
             manual_opened: false,
             manual_closed: false,
             system_opened: false,
@@ -101,8 +95,6 @@ pub struct MetaState {
     pub(crate) auto_buy: [bool; 4],
     pub(crate) achievements: BTreeSet<AchievementId>,
     pub(crate) logs: BTreeSet<LogId>,
-    /// Which carrier bands have ever been matched by a tuning action.
-    pub(crate) bands_seen: [bool; 6],
     #[serde(default)]
     pub(crate) tutorial: TutorialState,
     pub(crate) stats: Stats,
@@ -121,13 +113,12 @@ pub struct RunState {
     pub(crate) upgrades: BTreeSet<UpgradeId>,
     pub(crate) charge_ticks: u16,
     pub(crate) carrier_band: u8,
-    pub(crate) tuned_band: u8,
     pub(crate) carrier_ticks: u16,
     pub(crate) run_ticks: u64,
 }
 
 impl RunState {
-    /// Fresh run state: full capacitor, tuned/carrier at band 0, no generators.
+    /// Fresh run state: full capacitor, carrier at band 0, no generators.
     pub(crate) fn fresh() -> Self {
         Self {
             echo: Decimal::ZERO,
@@ -136,7 +127,6 @@ impl RunState {
             upgrades: BTreeSet::new(),
             charge_ticks: PULSE_CAPACITOR_TICKS,
             carrier_band: 0,
-            tuned_band: 0,
             carrier_ticks: 0,
             run_ticks: 0,
         }
@@ -167,7 +157,6 @@ impl GameState {
                 auto_buy: [true; 4],
                 achievements: BTreeSet::new(),
                 logs,
-                bands_seen: [false; 6],
                 tutorial: TutorialState::new(),
                 stats: Stats::default(),
                 refund_card_shown: false,
@@ -200,7 +189,6 @@ mod tests {
         assert_eq!(state.meta.auto_buy, [true; 4]);
         assert!(state.meta.achievements.is_empty());
         assert!(state.meta.logs.contains(&LogId::Boot));
-        assert_eq!(state.meta.bands_seen, [false; 6]);
         assert_eq!(state.meta.stats, Stats::default());
         assert!(!state.meta.refund_card_shown);
 
@@ -210,7 +198,6 @@ mod tests {
         assert!(state.run.upgrades.is_empty());
         assert_eq!(state.run.charge_ticks, PULSE_CAPACITOR_TICKS);
         assert_eq!(state.run.carrier_band, 0);
-        assert_eq!(state.run.tuned_band, 0);
         assert_eq!(state.run.carrier_ticks, 0);
         assert_eq!(state.run.run_ticks, 0);
     }
@@ -257,14 +244,11 @@ mod tests {
         assert_eq!(legacy.step, 0);
         assert!(!legacy.skipped);
         assert!(!legacy.acknowledged);
-        assert!(!legacy.tuned_since_change);
 
         let active = TutorialState::new();
         assert!(!active.completed);
         assert!(!active.skipped);
         assert_eq!(active.step, 0);
-        assert!(!active.seen_carrier_change);
-        assert!(!active.tuned_since_change);
 
         assert_eq!(GameState::new().meta.tutorial, active);
     }

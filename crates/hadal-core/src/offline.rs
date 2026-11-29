@@ -108,7 +108,6 @@ mod tests {
     fn core_automation() -> Vec<HullId> {
         vec![
             HullId::AutoPulse,
-            HullId::TunedBallast,
             HullId::AutoBuyI,
             HullId::AutoBuyII,
             HullId::AutoBuyIII,

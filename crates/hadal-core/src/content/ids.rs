@@ -111,10 +111,9 @@ id_enum! {
 
 id_enum! {
     /// Permanent hull upgrades.
-    HullId {
+        HullId {
         AutoPulse => "auto_pulse",
         BallastRecall => "ballast_recall",
-        TunedBallast => "tuned_ballast",
         AutoBuyI => "auto_buy_i",
         DeepMemory => "deep_memory",
         CoiledHull => "coiled_hull",
@@ -144,7 +143,6 @@ id_enum! {
         FirstDescent => "first_descent",
         SixDeep => "six_deep",
         Century => "century",
-        AllBands => "all_bands",
         Signal => "signal",
     }
 }
@@ -155,12 +153,10 @@ id_enum! {
         Boot => "boot",
         FirstPulse => "first_pulse",
         FirstHydro => "first_hydro",
-        CarrierLock => "carrier_lock",
         FirstDescent => "first_descent",
         Depth9000 => "depth_9000",
         Peak1e9 => "peak_1e9",
         Fathoms100 => "fathoms_100",
-        AllBands => "all_bands",
         AutoPulse => "auto_pulse",
     }
 }
@@ -239,20 +235,20 @@ mod tests {
     #[test]
     fn test_hull_ids() {
         check_id_enum(HullId::ALL);
-        assert_eq!(HullId::ALL.len(), 17);
-        assert_eq!(HullId::FractalHull.index(), 16);
+        assert_eq!(HullId::ALL.len(), 16);
+        assert_eq!(HullId::FractalHull.index(), 15);
     }
 
     #[test]
     fn test_achievement_ids() {
         check_id_enum(AchievementId::ALL);
-        assert_eq!(AchievementId::ALL.len(), 11);
+        assert_eq!(AchievementId::ALL.len(), 10);
     }
 
     #[test]
     fn test_log_ids() {
         check_id_enum(LogId::ALL);
-        assert_eq!(LogId::ALL.len(), 10);
+        assert_eq!(LogId::ALL.len(), 8);
         assert_eq!(LogId::Boot.as_str(), "boot");
     }
 

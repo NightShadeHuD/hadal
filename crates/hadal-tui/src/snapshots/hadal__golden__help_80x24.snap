@@ -10,19 +10,19 @@ expression: "draw(80, 24, &ui)"
 ││  more than thirty years. The station went quiet, but the signal            ││
 ││  never stopped. You are Operator 7, sent to wake K-9 and answer it.        ││
 ││  Echo is your currency. Pulse the capacitor, buy generators, and           ││
-││  tune the bands. Matching the Carrier multiplies all output by 1.5.        ││
-││  A Descent clears Echo, generators, upgrades, and tuning. Your             ││
-││  Fathoms, hulls, depth, and logs remain. The Carrier counts. Descend.      ││
+││  listen to the bands. A Descent clears Echo, generators, and               ││
+││  upgrades. Your Fathoms, hulls, depth, and logs remain. The Carrier        ││
+││  counts. Descend.                                                          ││
 ││                                                                            ││
 ││BASICS                                                                      ││
 ││  Echo is this run's currency; generators produce it continuously.          ││
 ││  SPACE pulses the capacitor: 10 s of production per full pulse.            ││
 ││  h/H buy Hydrophones; d/D, m/M, c/C buy higher tiers.                      ││
-││  f tunes bands; matching the carrier is worth ×1.5.                        ││
 ││  Descent at 1.00M Peak Echo turns the run into Fathoms.                    ││
 ││                                                                            ││
 ││WHAT TO DO NOW                                                              ││
 ││  SPACE  pulse the capacitor. A pulse pays 10 s of production.              ││
+││                                                                            ││
 ││Up/Down scroll   PgUp/PgDn page   Esc close                                 ││
 │└────────────────────────────────────────────────────────────────────────────┘│
 └──────────────────────────────────────────────────────────────────────────────┘

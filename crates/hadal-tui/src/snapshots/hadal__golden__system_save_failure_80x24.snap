@@ -18,7 +18,7 @@ expression: "draw(80, 24, &ui)"
 │  AUTO-BUY Sonar Mast  ON                                                     │
 │  AUTO-BUY Tidal Core  ON                                                     │
 │  TUTORIAL             UNAVAILABLE                                            │
-│HULLS: auto-pulse · tuned ballast · chain automator · governor OFF            │
+│HULLS: auto-pulse · chain automator · governor OFF                            │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │SAVE PATH  data/save.json                                                     │
 │STATUS     SAVED 12s ago                                                      │
