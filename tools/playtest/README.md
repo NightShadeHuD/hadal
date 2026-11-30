@@ -15,7 +15,7 @@ python3 tools/playtest/run.py --binary /mnt/c/path/to/hadal --scenario all --jso
 python3 tools/playtest/run.py --binary ./hadal --scenario smoke --json
 
 # WSL (run from Windows host, target WSL binary)
-python3 tools/playtest/run.py --binary /home/user/hadal-v0.2.2-x86_64-unknown-linux-musl/hadal --scenario all --json
+python3 tools/playtest/run.py --binary ./hadal --scenario all --json
 
 ## Runtime expectations
 
@@ -38,7 +38,7 @@ This is the only supported mode; resize and reduce-motion tests require a real P
 ### WSL
 Run the Python driver on Windows, pointing at a Linux binary in WSL.
 ```bash
-python3 tools/playtest/run.py --binary /home/user/hadal-v0.2.2-x86_64-unknown-linux-musl/hadal --scenario all
+python3 tools/playtest/run.py --binary ./hadal --scenario all
 ```
 
 ### Windows (not supported)
