@@ -153,7 +153,9 @@ Sonar, Descent, Archive, System, Boot, Dive (animation). Tabs: SONAR, DESCENT, A
 
 ### M1: Beacon (power, taps, listener draw, Signal Chain, tuning removal, v3 migration)
 
-**Jobs in order:**
+**Jobs in order:** M1-J1 → M1-J2 → **M1-J4 (power)** → **M1-J3 (upgrades/listeners)** → M1-J5 → M1-J6.
+
+M1-J4 (power) must complete before M1-J3 (upgrades/listeners) because J3's Signal Chain upgrades (Load Shedding, Torus Coupling) reference power-source multipliers (`UpgradeEffect::SolarWingSupply×2`, `UpgradeEffect::AllPower×2`) and the listener unlock conditions (Interferometer at best sector 15, Horizon Array at best sector 30) depend on power infrastructure being in place. J3 does **not** add power source definitions — those are J4's responsibility.
 
 #### M1-J1: Schema v3, migration, and v0.3.0 refund card
 
@@ -226,7 +228,7 @@ Sonar, Descent, Archive, System, Boot, Dive (animation). Tabs: SONAR, DESCENT, A
 
 **Must not touch:** fragment system (M2); fragment alphabet cycling (may stay as a display-only mechanic for the Reach).
 
-#### M1-J3: New Signal Chain rows (Load Shedding, Torus Coupling, Baseline Tuning, Horizon Lock)
+#### M1-J3: New Signal Chain rows, new listeners, reach_best_sector, UpgradeEffect variants
 
 **What it builds:**
 - Add 4 new upgrades to `UPGRADES` array (§4.4):
@@ -234,15 +236,18 @@ Sonar, Descent, Archive, System, Boot, Dive (animation). Tabs: SONAR, DESCENT, A
   - Torus Coupling: 5e6 Signal, all power ×2, unlock: 1 Fusion Torus
   - Baseline Tuning: 2e9 Signal, Interferometers ×3, unlock: 1 Interferometer
   - Horizon Lock: 5e12 Signal, Horizon Arrays ×3, unlock: 1 Horizon Array
-- New listener types: Interferometer (`v`), Horizon Array (`e`) — unlock at best sector 15/30 respectively.
-- New power supply types: Solar Wing (`t`), Fuel Cell (`T`), Fusion Torus (`B`), Zero-Point Tap (`P`). These are **power sources**, not listeners (§4.3).
-- New `UpgradeId` variants.
+- New listener types: Interferometer (`v`), Horizon Array (`e`) — unlock at `meta.reach_best_sector` 15/30 respectively. Listener unlocks must use `reach_best_sector`, not carrier bands.
+- New `UpgradeId` variants: `LoadShedding`, `TorusCoupling`, `BaselineTuning`, `HorizonLock`.
+- New `ListenerId` variants: `Interferometer`, `HorizonArray`.
+- New `UpgradeEffect` variants: `SolarWingSupply×2` (doubles Solar Wing supply contribution), `AllPower×2` (doubles total power output). These are consumed by J4's power engine.
+- Add `meta.reach_best_sector: u32` (default 0) — tracks the best sector reached across all runs. Used by Interferometer/Horizon Array unlock conditions. M3-J1 keeps/uses this field but no longer adds it (moved here to M1-J3).
 
 **Files touched:**
-- `crates/hadal-core/src/content/ids.rs` — add `LoadShedding`, `TorusCoupling`, `BaselineTuning`, `HorizonLock` as UpgradeId variants; add `SolarWing`, `FuelCell`, `FusionTorus`, `ZeroPointTap` as new power source IDs
-- `crates/hadal-core/src/content/tables.rs` — add 4 new upgrades to `UPGRADES`, add 4 power supply definitions
-- `crates/hadal-core/src/engine.rs` — handle new upgrade effects (power supply multipliers)
-- `crates/hadal-tui/src/render/sonar.rs` — add power rows to BEACON panel
+- `crates/hadal-core/src/content/ids.rs` — add `LoadShedding`, `TorusCoupling`, `BaselineTuning`, `HorizonLock` as UpgradeId variants; add `Interferometer`, `HorizonArray` as ListenerId variants
+- `crates/hadal-core/src/content/tables.rs` — add 4 new upgrades to `UPGRADES`
+- `crates/hadal-core/src/engine.rs` — handle new upgrade effects (Load Shedding, Torus Coupling); track `reach_best_sector` in meta
+- `crates/hadal-core/src/state.rs` — add `reach_best_sector: u32` to MetaState (default 0)
+- `crates/hadal-tui/src/render/sonar.rs` — add CHAIN rows for new upgrades
 
 **Acceptance:**
 - `cargo test -p hadal` passes
@@ -250,27 +255,37 @@ Sonar, Descent, Archive, System, Boot, Dive (animation). Tabs: SONAR, DESCENT, A
 - `cargo test -p hadal-sim` passes
 - `cargo clippy -p hadal -p hadal-core -p hadal-sim --all-targets -- -D warnings`
 - New upgrades appear in CHAIN tab with correct costs and unlock conditions
-- Power supply system works: taps add to supply, fraction shows correctly
+- Interferometer unlocks at `reach_best_sector` ≥ 15; Horizon Array at ≥ 30
+- `UpgradeEffect::SolarWingSupply×2` doubles Solar Wing supply contribution
+- `UpgradeEffect::AllPower×2` doubles total power output
+- `meta.reach_best_sector` tracks best sector (default 0); listener unlocks use this record, not carrier bands
+- **Six-generator guttering test:** verify that when all six generators (Hydrophone, Drifter, SonarMast, TidalCore, Dish, Relay Buoy) are owned, power draw is computed correctly and fraction display is accurate
 **Reviewer:** one fresh reviewer, never the author, gets only the diff, this job's acceptance, the test output and the GAME-DESIGN.md sections listed above; the job is done only when it answers PASS.
 
-**Must not touch:** carrier/Reach/jump beyond defaults/placeholders.
+**Must not touch:** power source definitions/unlocks (J4); carrier/Reach/jump beyond defaults/placeholders.
 
-#### M1-J4: Power/taps, listener draw, and power-fraction output
+#### M1-J4: Power sources, supply/draw/fraction, PowerSourceId, and unlock conditions
 
 **What it builds:**
-- Power supply system: BEACON reserve (10 kW), power sources (Solar Wing, Fuel Cell, Fusion Torus, Zero-Point Tap) add supply (§4.3).
-- Listener draw: each listener draws power; if draw > supply, listeners run at `supply ÷ draw` fraction.
-- Power fraction display: shown in amber below 100% with the word SHORT (§4.3).
-- Power unlock conditions: Solar Wing unlocks when draw reaches 90% of supply; Fuel Cell at 3 Relay Buoys; Fusion Torus at 3 Phased Arrays; Zero-Point Tap at Interferometer unlocked.
-- Power-fraction output in `StateView` and render.
+- **Four power sources** (§4.3), each with cost, ratio, kW output, and unlock condition:
+  - **Solar Wing** (`t`): cost 15, ratio 1.17, +3 kW. Unlocks when draw reaches ≥90% of supply (first draw).
+  - **Fuel Cell** (`T`): cost 3,000, ratio 1.20, +40 kW. Unlocks at 3 Relay Buoys.
+  - **Fusion Torus** (`B`): cost 1,500,000, ratio 1.22, +600 kW. Unlocks at 3 Phased Arrays.
+  - **Zero-Point Tap** (`P`): cost 200,000,000, ratio 1.24, +8,000 kW. Unlocks when Interferometer is unlocked.
+- **PowerSourceId** enum and definitions in `ids.rs` and `tables.rs`. Each source has: id, cost, ratio, base_kw, unlock condition.
+- **Power supply system:** BEACON reserve (10 kW baseline). Each owned power source adds its (cost × ratio) kW to supply. Supply grows exponentially as more sources are bought.
+- **Listener draw:** each listener draws power; if draw > supply, listeners run at `supply ÷ draw` fraction.
+- **Power fraction display:** shown in amber below 100% with the word SHORT (§4.3).
+- **Power-fraction output:** `power_supply()`, `power_draw()`, `power_fraction()` methods in `StateView`; BEACON panel rows for power.
 - **Decision (determinism):** `power_supply` and `power_draw` are computed on-the-fly from owned listeners/sources each tick, not stored as fields. `power_fraction()` returns `supply / draw` when draw > 0, else 1.0.
 
 **Files touched:**
+- `crates/hadal-core/src/content/ids.rs` — add `PowerSourceId` enum: `SolarWing`, `FuelCell`, `FusionTorus`, `ZeroPointTap`
+- `crates/hadal-core/src/content/tables.rs` — add 4 power source definitions (cost, ratio, base_kw, unlock condition)
 - `crates/hadal-core/src/state.rs` — no new fields; power is computed on-the-fly
-- `crates/hadal-core/src/engine.rs` — power draw/supply calculation in tick and production
+- `crates/hadal-core/src/engine.rs` — power draw/supply calculation in tick and production; power unlock condition checks
 - `crates/hadal-core/src/view.rs` — `power_supply()`, `power_draw()`, `power_fraction()` methods
-- `crates/hadal-tui/src/render/sonar.rs` — BEACON panel: power rows, fraction display
-- `crates/hadal-core/src/content/tables.rs` — power generator definitions
+- `crates/hadal-tui/src/render/sonar.rs` — BEACON panel: power rows, fraction display, SHORT label
 
 **Acceptance:**
 - `cargo test -p hadal` passes
@@ -280,11 +295,15 @@ Sonar, Descent, Archive, System, Boot, Dive (animation). Tabs: SONAR, DESCENT, A
 - Power fraction correctly computed: `supply / draw` when draw > 0
 - SHORT label shown when fraction < 100%
 - Power rows in BEACON panel with costs and supply values
-- Solar Wing unlocks when draw reaches 90% of supply
+- **Solar Wing:** unlocks when draw ≥90% of supply
+- **Fuel Cell:** unlocks at 3 Relay Buoys
+- **Fusion Torus:** unlocks at 3 Phased Arrays
+- **Zero-Point Tap:** unlocks when Interferometer is unlocked
+- All four power sources have correct cost, ratio, and base_kw values
 - Golden: `golden::beacon_power_80x24` at step 0 (fresh save with power rows visible, not `sonar_graphical_80x24`)
 **Reviewer:** one fresh reviewer, never the author, gets only the diff, this job's acceptance, the test output and the GAME-DESIGN.md sections listed above; the job is done only when it answers PASS.
 
-**Must not touch:** Reach/drones/sorties (M3).
+**Must not touch:** Signal Chain upgrades (J3); Reach/drones/sorties (M3).
 
 #### M1-J5: Tutorial steps 1–5 (power/taps/chain only, no tuning)
 
@@ -474,10 +493,11 @@ Sonar, Descent, Archive, System, Boot, Dive (animation). Tabs: SONAR, DESCENT, A
 - Sortie survey: `drones × 5 × surveyMult`.
 - Sortie shielding: `drones × 60 × shieldingMult`.
 - Auto-relaunch: 10 s after coming home, until recalled (`l`).
+- **Note:** `meta.reach_best_sector` is already added by M1-J3; M3-J1 uses it (e.g., for Reach-related tracking) but does not add it.
 
 **Files touched:**
-- `crates/hadal-core/src/state.rs` — drone state in RunState (count, launched, shielding, survey)
-- `crates/hadal-core/src/engine.rs` — build drone, launch sortie, auto-relaunch
+- `crates/hadal-core/src/state.rs` — drone state in RunState (count, launched, shielding, survey); `reach_best_sector` already present from M1-J3
+- `crates/hadal-core/src/engine.rs` — build drone, launch sortie, auto-relaunch; use `reach_best_sector` from M1-J3
 - `crates/hadal-tui/src/render/` — REACH tab, drone/sortie display
 - `crates/hadal-tui/src/input.rs` — `b` build drone, `l` launch/recall
 
@@ -914,7 +934,7 @@ Sonar, Descent, Archive, System, Boot, Dive (animation). Tabs: SONAR, DESCENT, A
 | `meta.range_m` | `Decimal` | M1-J1 | 0 |
 | `meta.fragments` | `Vec<Fragment>` | M2-J1 | empty |
 | `meta.strays` | `Vec<Fragment>` | M2-J3 | empty |
-| `meta.reach_best_sector` | `u32` | M3-J1 | 0 |
+| `meta.reach_best_sector` | `u32` | M1-J3 | 0 |
 | `meta.drones` | `DroneState` | M3-J1 | empty |
 | `meta.drone_count` | `u32` | M3-J1 | 0 |
 | `meta.drift` | `Decimal` | M4-J1 | 0 |
@@ -1222,7 +1242,7 @@ Internally consistent:
 
 - **File written:** `docs/BUILD-PLAN.md`
 - **Contradictions:** 3 v3-vs-v2 naming discrepancies (Fuel Cell unlock, Zero-Point Tap unlock, distance formula) — all resolved in plan using v3 values; Fuel Cell and distance fixed
-- **Jobs:** M1-J1 through M1-J6 (6 jobs), M2-J1 through M2-J4 (4 jobs), M3-J1 through M3-J4 (4 jobs), M4-J1 through M4-J5 (5 jobs) = **19 jobs total**
+- **Jobs:** M1-J1→M1-J2→M1-J4→M1-J3→M1-J5→M1-J6 (6 jobs), M2-J1 through M2-J4 (4 jobs), M3-J1 through M3-J4 (4 jobs), M4-J1 through M4-J5 (5 jobs) = **19 jobs total** (M1 order: J4 before J3)
 - **Baseline tests:** 486 total (hadal 265 + hadal-core lib 211 + hadal-core pacing 1 + hadal-sim 9)
 - **Pacing checks:** 18 (owner's baseline).
 - **Tests removed:** 8 (3 TUI + 4 core engine + 1 sim)
