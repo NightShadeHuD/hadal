@@ -442,7 +442,7 @@ fn buy_all_affordable_upgrades(engine: &mut Engine) {
     let mut bought = true;
     while bought {
         bought = false;
-        let mut best: Option<(UpgradeId, u32)> = None;
+        let mut best: Option<(UpgradeId, u64)> = None;
         for id in UpgradeId::ALL {
             if !engine.view().upgrade_affordable(*id) {
                 continue;

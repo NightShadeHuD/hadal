@@ -5,7 +5,7 @@ expression: "draw(80, 24, &ui)"
 ┌ HADAL ── DESCENT ────────────────────────────── DEPTH 9,412 m ── DESCENTS 12 ┐
 │ 1 SONAR  [2 DESCENT]  3 ARCHIVE   4 SYSTEM   5 BEACON                        │
 │MISSION The Carrier is counting. Every Descent nears its source.              │
-│TRENCH                │RUN    peak 910M   rate 24.0M/s                        │
+│TRENCH                │RUN    peak 910M   rate 3.01B/s                        │
 │  ·│░░░░░░░░░░░░░░░░░░│  descents 12  best 840B  era F 120  life F 300        │
 │  ·│░░▄███▄░░░░░░░░░░░│DESCENT +16 FATHOMS   READY                            │
 │  ·◆▁▁█████▁▁▁▁▁▁▁▁▁▁▁│NEXT    1.00B  ████████░░  83%                         │

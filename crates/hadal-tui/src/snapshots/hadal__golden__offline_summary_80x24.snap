@@ -5,16 +5,16 @@ expression: "draw(80, 24, &ui)"
 ┌ HADAL ── RELAY K-9 ───────────────────────────── DEPTH 9,412 m ── CARRIER 05 ┐
 │[1 SONAR]  2 DESCENT   3 ARCHIVE   4 SYSTEM   5 BEACON                        │
 │MISSION The Carrier is counting. Every Descent nears its source.              │
-│               ▄▄▄▄▄              │ ECHO ▀▀█ ▀▀█ ▀▀█B                         │
-│            ▄▀▀  █  ▀▀▄           │      ▀▀█ █▀▀   █                          │
-│          ▄▀▀▄▄▀▀█▀▀▀▀▀▀▄         │      ▀▀▀ ▀▀▀   ▀                          │
+│               ▄▄▄▄▄              │ ECHO █ █     █▀▀  ▄█T                     │
+│            ▄▀▀  █  ▀▀▄           │      ▀▀█     █▀█   █                      │
+│          ▄▀▀▄▄▀▀█▀▀▀▀▀▀▄         │        ▀  ▀  ▀▀▀   ▀                      │
 │         ┌ WELCOME BACK ────────────────────────────────────────────┐         │
 │         │AWAY         8h 0m credited of 8h 0m elapsed, cap 168h 0m │         │
-│         │ECHO         +326B                                        │         │
-│         │PURCHASES    366                                          │         │
+│         │ECHO         +4.61T                                       │         │
+│         │PURCHASES    431                                          │         │
 │         │DESCENTS     0                                            │         │
 │         │FATHOMS      +0                                           │         │
-│         │ACHIEVEMENTS 0                                            │         │
+│         │ACHIEVEMENTS 1                                            │         │
 │         │                                                          │         │
 │         │any key continues                                         │         │
 │         │                                                          │         │
@@ -22,7 +22,7 @@ expression: "draw(80, 24, &ui)"
 │  Impedance Match       100 OWNED all production ×2                           │
 │  Sweep Profile         750 OWNED Hydrophones ×3                              │
 │  Cascaded Gain       8,000 OWNED all production ×2                           │
-│› 2 > p > y  descend for +28 Fathoms and reset the run.                       │
+│› 2 > p > y  descend for +34 Fathoms and reset the run.                       │
 │LISTENING                                                                     │
 │SPACE pulse  u chain  2 descent  ? manual  Ctrl+S save  q quit                │
 └──────────────────────────────────────────────────────────────────────────────┘

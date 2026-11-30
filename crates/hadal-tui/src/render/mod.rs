@@ -110,7 +110,7 @@ pub struct Anim {
     /// Carrier-change flash.
     pub carrier_flash: bool,
     /// Per-generator purchase flash.
-    pub row_flash: [bool; 4],
+    pub row_flash: [bool; 6],
     /// Milliseconds since the session started.
     pub frame_ms: u64,
     /// Rate history (64 entries, newest at `head`).
@@ -129,7 +129,7 @@ impl Anim {
             echo_display: echo,
             pulse_phase: None,
             carrier_flash: false,
-            row_flash: [false; 4],
+            row_flash: [false; 6],
             frame_ms: 0,
             rate_history: [Decimal::ZERO; 64],
             rate_head: 0,

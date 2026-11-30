@@ -8,16 +8,16 @@ expression: "draw(100, 30, &ui)"
 │  TUTORIAL 01/12 · FIRST SIGNAL                                            TARGET PULSE  [S] SKIP │
 │  Press SPACE. The capacitor is full: one pulse pays at least 10 Echo.                            │
 │WHY Echo is the only run currency. A pulse pays 10 s of production, minimum 10; generators add    │
-│    Echo every second.                                                                            │
 │[READY] SPACE pulse the capacitor                                                                 │
+│                                                                                                  │
 │                     ▄▄▄▄▄▄▄                    │ ECHO ███ ███ ███M                               │
 │                ▄▄▀▀▀   █   ▀▀▀▄▄               │      █     █ █ █                                │
 │             ▄▄▀        █     ▄▄ ▀▄▄            │      ███ ███ █ █                                │
 │            █▀▄      ▄▄▄█▄▄▄  ▀▀  ▄▀█           │        █ █   █ █                                │
-│          ▄▀   ▀▄ ▄▀▀   █   ▀▀▄ ▄▀   ▀▄         │ RATE +24.0M/s                                   │
+│          ▄▀   ▀▄ ▄▀▀   █   ▀▀▄ ▄▀   ▀▄         │ RATE +3.01B/s                                   │
 │         ▄▀     ▄▀▄▄▄   █     ▄▀▄▄    ▀▄        │ HIST .......................................... │
 │         █     █   ▀▀▄▀▀█▀▀▄▄▀▄████▄   █        │ ▶ PULSE ██████████████ 100%  READY              │
-│        █     █    ▄▀▀▄ █ ▄█████████    █       │ PWR     0% SHORT  ░░░░░░░░░░░░░░░░░░░░░░░░  10 /│
+│        █     █    ▄▀▀▄ █ ▄█████████    █       │ PWR     0% SHORT  ░░░░░░░░░░░░░░░░░░░░░░░░  20 /│
 │        █▄▄▄▄▄█▄▄▄▄█▄▄▄▀█▀████▀▀▀▀▀▀▄▄▄▄▀       │ PEAK         910M                               │
 │▲CARRIER 03                                     │ FATHOM       140                                │
 │██████████▀▀▀▀▀▀▀▀▀▀▀▀████████████████████▀▀▀▀▀▀│ NEXT    1.00B  ████████░░  83%                  │

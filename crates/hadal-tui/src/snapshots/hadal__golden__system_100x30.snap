@@ -17,12 +17,12 @@ expression: "draw(100, 30, &ui)"
 │  AUTO-BUY Drifter     ON                                                                         │
 │  AUTO-BUY Sonar Mast  ON                                                                         │
 │  AUTO-BUY Tidal Core  ON                                                                         │
+│  AUTO-BUY Interferometer ON                                                                      │
+│  AUTO-BUY Horizon Array ON                                                                       │
 │  TUTORIAL             UNAVAILABLE                                                                │
 │HULLS: auto-pulse · chain automator · governor OFF                                                │
 │NOTE   settings apply live and save to config.json immediately                                    │
 │NOTE   --color from the command line is a session-only override                                   │
-│                                                                                                  │
-│                                                                                                  │
 │                                                                                                  │
 │                                                                                                  │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤

@@ -92,6 +92,8 @@ id_enum! {
         Drifter => "drifter",
         SonarMast => "sonar_mast",
         TidalCore => "tidal_core",
+        Interferometer => "interferometer",
+        HorizonArray => "horizon_array",
     }
 }
 
@@ -106,6 +108,10 @@ id_enum! {
         MastPhasing => "mast_phasing",
         CoreResonance => "core_resonance",
         FullSpectrum => "full_spectrum",
+        LoadShedding => "load_shedding",
+        TorusCoupling => "torus_coupling",
+        BaselineTuning => "baseline_tuning",
+        HorizonLock => "horizon_lock",
     }
 }
 
@@ -230,7 +236,7 @@ mod tests {
     #[test]
     fn test_generator_ids() {
         check_id_enum(GeneratorId::ALL);
-        assert_eq!(GeneratorId::ALL.len(), 4);
+        assert_eq!(GeneratorId::ALL.len(), 6);
         assert_eq!(GeneratorId::Hydrophone.index(), 0);
         assert_eq!(GeneratorId::TidalCore.as_str(), "tidal_core");
     }
@@ -238,8 +244,9 @@ mod tests {
     #[test]
     fn test_upgrade_ids() {
         check_id_enum(UpgradeId::ALL);
-        assert_eq!(UpgradeId::ALL.len(), 8);
+        assert_eq!(UpgradeId::ALL.len(), 12);
         assert_eq!(UpgradeId::FullSpectrum.index(), 7);
+        assert_eq!(UpgradeId::HorizonLock.index(), 11);
     }
 
     #[test]

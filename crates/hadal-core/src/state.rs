@@ -92,7 +92,7 @@ pub struct MetaState {
     pub(crate) depth_m: u32,
     pub(crate) auto_descend_at: u32,
     pub(crate) hulls: BTreeSet<HullId>,
-    pub(crate) auto_buy: [bool; 4],
+    pub(crate) auto_buy: [bool; 6],
     pub(crate) achievements: BTreeSet<AchievementId>,
     pub(crate) logs: BTreeSet<LogId>,
     #[serde(default)]
@@ -101,6 +101,9 @@ pub struct MetaState {
     /// Set to true after the v2→v3 migration refund card is shown.
     #[serde(default)]
     pub(crate) refund_card_shown: bool,
+    /// Best sector reached, if any. Updated by M3; defaults to 0.
+    #[serde(default)]
+    pub(crate) reach_best_sector: u32,
     /// One-time unlock flags per power source index; defaults false.
     #[serde(default)]
     pub(crate) power_unlocked: [bool; 4],
@@ -112,7 +115,7 @@ pub struct MetaState {
 pub struct RunState {
     pub(crate) echo: Decimal,
     pub(crate) peak_echo: Decimal,
-    pub(crate) generators: [u32; 4],
+    pub(crate) generators: [u32; 6],
     pub(crate) upgrades: BTreeSet<UpgradeId>,
     pub(crate) charge_ticks: u16,
     pub(crate) carrier_band: u8,
@@ -128,7 +131,7 @@ impl RunState {
         Self {
             echo: Decimal::ZERO,
             peak_echo: Decimal::ZERO,
-            generators: [0; 4],
+            generators: [0; 6],
             upgrades: BTreeSet::new(),
             charge_ticks: PULSE_CAPACITOR_TICKS,
             carrier_band: 0,
@@ -160,12 +163,13 @@ impl GameState {
                 depth_m: BASE_DEPTH_M,
                 auto_descend_at: 0,
                 hulls: BTreeSet::new(),
-                auto_buy: [true; 4],
+                auto_buy: [true; 6],
                 achievements: BTreeSet::new(),
                 logs,
                 tutorial: TutorialState::new(),
                 stats: Stats::default(),
                 refund_card_shown: false,
+                reach_best_sector: 0,
                 power_unlocked: [false; 4],
             },
             run: RunState::fresh(),
@@ -193,16 +197,17 @@ mod tests {
         assert_eq!(state.meta.depth_m, BASE_DEPTH_M);
         assert_eq!(state.meta.auto_descend_at, 0);
         assert!(state.meta.hulls.is_empty());
-        assert_eq!(state.meta.auto_buy, [true; 4]);
+        assert_eq!(state.meta.auto_buy, [true; 6]);
         assert!(state.meta.achievements.is_empty());
         assert!(state.meta.logs.contains(&LogId::Boot));
         assert_eq!(state.meta.stats, Stats::default());
         assert!(!state.meta.refund_card_shown);
+        assert_eq!(state.meta.reach_best_sector, 0);
         assert_eq!(state.meta.power_unlocked, [false; 4]);
 
         assert!(state.run.echo.is_zero());
         assert!(state.run.peak_echo.is_zero());
-        assert_eq!(state.run.generators, [0; 4]);
+        assert_eq!(state.run.generators, [0; 6]);
         assert!(state.run.upgrades.is_empty());
         assert_eq!(state.run.charge_ticks, PULSE_CAPACITOR_TICKS);
         assert_eq!(state.run.carrier_band, 0);
@@ -219,7 +224,7 @@ mod tests {
         state.meta.achievements.insert(AchievementId::FirstContact);
         state.run.echo = Decimal::from_u64(1_234_567);
         state.run.upgrades.insert(UpgradeId::ImpedanceMatch);
-        state.run.generators = [12, 4, 1, 0];
+        state.run.generators = [12, 4, 1, 0, 0, 0];
         state.run.power_sources = [2, 1, 0, 0];
         state.meta.power_unlocked = [true, false, true, false];
 

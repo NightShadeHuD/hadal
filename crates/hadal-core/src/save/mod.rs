@@ -30,7 +30,7 @@ pub use paths::{
 /// Envelope format marker.
 pub const FORMAT_MARKER: &str = "hadal-save";
 /// Schema version this build writes and supports.
-pub const SUPPORTED_SCHEMA: u32 = 3;
+pub const SUPPORTED_SCHEMA: u32 = 4;
 /// Application version written into new envelopes.
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -782,7 +782,7 @@ mod tests {
         store.save(&sample_state(1), 10).unwrap();
         let path = store.paths().save();
         let mut value: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-        value["schema_version"] = json!(4);
+        value["schema_version"] = json!(5);
         let bytes = serde_json::to_vec(&value).unwrap();
         write_bytes(&path, &bytes);
 
@@ -791,8 +791,8 @@ mod tests {
             matches!(
                 err,
                 SaveError::FutureSchema {
-                    found: 4,
-                    supported: 3
+                    found: 5,
+                    supported: 4
                 }
             ),
             "{err:?}"
@@ -1179,7 +1179,7 @@ mod tests {
         let value: Value =
             serde_json::from_slice(&std::fs::read(store.paths().save()).unwrap()).unwrap();
         assert_eq!(value["schema_version"], json!(SUPPORTED_SCHEMA));
-        assert_eq!(SUPPORTED_SCHEMA, 3);
+        assert_eq!(SUPPORTED_SCHEMA, 4);
     }
 
     #[test]
@@ -1544,7 +1544,7 @@ mod tests {
         let dir = tempdir();
         let mut engine = Engine::new();
         engine.state.meta.era_fathoms = 12;
-        engine.state.run.generators = [5, 2, 0, 0];
+        engine.state.run.generators = [5, 2, 0, 0, 0, 0];
         engine
             .apply(Action::BuyGenerator {
                 id: GeneratorId::Hydrophone,
@@ -1559,4 +1559,88 @@ mod tests {
     }
 
     use crate::content::ids::GeneratorId;
+
+    /// Regression test: a real v3 save (schema_version 3, 4-element
+    /// auto_buy/generators arrays, no reach_best_sector) loads and
+    /// migrates to v4 via the production chain.
+    ///
+    /// Fails when SUPPORTED_SCHEMA = 3 because the v3 file is treated as
+    /// current and deserialization rejects the 4-element arrays against the
+    /// 6-element GameState fields.
+    #[test]
+    fn test_v3_save_migrates_to_v4() {
+        // Build a v3 envelope: start from a fresh GameState, serialize it,
+        // then revert auto_buy and generators to 4-element v3 arrays and
+        // strip reach_best_sector so the file matches what v3 code produced.
+        let mut state_value = serde_json::to_value(GameState::new()).unwrap();
+        {
+            let meta = state_value
+                .get_mut("meta")
+                .and_then(Value::as_object_mut)
+                .unwrap();
+            // v3 auto_buy has 4 elements (indices 0-3).
+            meta["auto_buy"] = json!([true, false, true, false]);
+            // v3 has no reach_best_sector field.
+            meta.remove("reach_best_sector");
+        }
+        {
+            let run = state_value
+                .get_mut("run")
+                .and_then(Value::as_object_mut)
+                .unwrap();
+            // v3 generators has 4 elements (indices 0-3).
+            run["generators"] = json!([3u64, 1, 0, 0]);
+            // v3 power_sources as produced by v3 code (4 elements).
+            run["power_sources"] = json!([1u64, 0, 0, 0]);
+        }
+
+        let mut envelope = json!({
+            "format": FORMAT_MARKER,
+            "schema_version": 3,
+            "app_version": "0.3.0",
+            "saved_at_unix": 42,
+            "save_counter": 7,
+            "state": state_value,
+        });
+        envelope["checksum"] = Value::String(canonical_checksum(&envelope));
+
+        let dir = tempdir();
+        write_bytes(
+            &dir.path().join("save.json"),
+            &serde_json::to_vec(&envelope).unwrap(),
+        );
+
+        // Load through the production migration chain (1→2→3→4).
+        let mut store = SaveStore::new(dir.path());
+        let loaded = store.load(100).unwrap();
+
+        // After v3→v4 migration:
+        // - auto_buy expanded to 6 elements, new entries are true.
+        assert_eq!(loaded.state.meta.auto_buy.len(), 6);
+        assert!(loaded.state.meta.auto_buy[0]);
+        assert!(!loaded.state.meta.auto_buy[1]);
+        assert!(loaded.state.meta.auto_buy[2]);
+        assert!(!loaded.state.meta.auto_buy[3]);
+        assert!(loaded.state.meta.auto_buy[4]);
+        assert!(loaded.state.meta.auto_buy[5]);
+
+        // - generators expanded to 6 elements, new entries are 0.
+        assert_eq!(loaded.state.run.generators.len(), 6);
+        assert_eq!(loaded.state.run.generators[0], 3);
+        assert_eq!(loaded.state.run.generators[1], 1);
+        assert_eq!(loaded.state.run.generators[2], 0);
+        assert_eq!(loaded.state.run.generators[3], 0);
+        assert_eq!(loaded.state.run.generators[4], 0);
+        assert_eq!(loaded.state.run.generators[5], 0);
+
+        // - power_sources preserved as-is (4 elements).
+        assert_eq!(loaded.state.run.power_sources.len(), 4);
+        assert_eq!(loaded.state.run.power_sources[0], 1);
+        assert_eq!(loaded.state.run.power_sources[1], 0);
+        assert_eq!(loaded.state.run.power_sources[2], 0);
+        assert_eq!(loaded.state.run.power_sources[3], 0);
+
+        // - reach_best_sector added by migration.
+        assert_eq!(loaded.state.meta.reach_best_sector, 0);
+    }
 }

@@ -122,6 +122,12 @@ pub fn target_name(target: TutorialTarget) -> &'static str {
         TutorialTarget::Generator(hadal_core::content::ids::GeneratorId::Drifter) => "DRIFTER",
         TutorialTarget::Generator(hadal_core::content::ids::GeneratorId::SonarMast) => "SONAR MAST",
         TutorialTarget::Generator(hadal_core::content::ids::GeneratorId::TidalCore) => "TIDAL CORE",
+        TutorialTarget::Generator(hadal_core::content::ids::GeneratorId::Interferometer) => {
+            "INTERFEROMETER"
+        }
+        TutorialTarget::Generator(hadal_core::content::ids::GeneratorId::HorizonArray) => {
+            "HORIZON ARRAY"
+        }
         TutorialTarget::ChainPanel => "SIGNAL CHAIN",
         TutorialTarget::PeakReadout => "PEAK",
         TutorialTarget::DescentTab => "DESCENT TAB",
@@ -397,7 +403,7 @@ fn coach_lines<'a>(ui: &'a UiState<'a>, width: usize, target_name: String) -> Ve
 
     let instruction = instruction_line(step.instruction, p);
     let why = model::ascii_text(step.why, ui.ascii);
-    let [why1, why2] = wrap_two(&why, width.saturating_sub(8), ui.ascii);
+    let [why1, _why2] = wrap_two(&why, width.saturating_sub(8), ui.ascii);
 
     // Row 4: status or nudge
     let status_line = if let Some(nudge) = ui.tutorial_nudge {
@@ -442,10 +448,6 @@ fn coach_lines<'a>(ui: &'a UiState<'a>, width: usize, target_name: String) -> Ve
                 Style::new().fg(p.amber).add_modifier(Modifier::BOLD),
             ),
             Span::styled(why1, Style::new().fg(p.text)),
-        ]),
-        Line::from(vec![
-            Span::styled("    ", Style::new().fg(p.text)),
-            Span::styled(why2, Style::new().fg(p.text)),
         ]),
         status_line,
     ]
@@ -550,7 +552,7 @@ pub fn render(frame: &mut Frame, ui: &UiState<'_>, hits: &HitMap) {
     }
 
     let lines = coach_lines(ui, band.width as usize, display_name);
-    let rows = Layout::vertical([Constraint::Length(1); 5]).split(band);
+    let rows = Layout::vertical([Constraint::Length(1); HEIGHT as usize]).split(band);
     for (row, line) in rows.iter().zip(lines) {
         frame.render_widget(
             Paragraph::new(line).style(Style::new().bg(p.panel).fg(p.text)),

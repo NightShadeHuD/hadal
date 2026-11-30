@@ -61,14 +61,26 @@ pub enum Unlock {
     Always,
     /// At least `count` of the given generator must be owned.
     GeneratorsAtLeast(GeneratorId, u32),
+    /// The run's reach_best_sector must be at least `sector`.
+    SectorAtLeast(u32),
+    /// At least `count` of the given power source must be owned.
+    PowerSourcesAtLeast(PowerSourceId, u32),
 }
 
 impl Unlock {
-    /// Returns whether this unlock is satisfied by `generators`.
-    pub fn met(self, generators: &[u32; 4]) -> bool {
+    /// Returns whether this unlock is satisfied by `generators`,
+    /// `reach_best_sector`, and `power_sources`.
+    pub fn met(
+        self,
+        generators: &[u32; 6],
+        reach_best_sector: u32,
+        power_sources: &[u32; 4],
+    ) -> bool {
         match self {
             Unlock::Always => true,
             Unlock::GeneratorsAtLeast(id, n) => generators[id.index()] >= n,
+            Unlock::SectorAtLeast(sector) => reach_best_sector >= sector,
+            Unlock::PowerSourcesAtLeast(id, n) => power_sources[id.index()] >= n,
         }
     }
 }
@@ -92,8 +104,8 @@ pub struct GeneratorDef {
     pub unlock: Unlock,
 }
 
-/// The four generators, in [`GeneratorId`] order.
-pub const GENERATORS: [GeneratorDef; 4] = [
+/// The six generators, in [`GeneratorId`] order.
+pub const GENERATORS: [GeneratorDef; 6] = [
     GeneratorDef {
         id: GeneratorId::Hydrophone,
         base_cost: 10.0,
@@ -121,6 +133,20 @@ pub const GENERATORS: [GeneratorDef; 4] = [
         cost_ratio: 1.22,
         base_rate: 2500.0,
         unlock: Unlock::GeneratorsAtLeast(GeneratorId::SonarMast, 5),
+    },
+    GeneratorDef {
+        id: GeneratorId::Interferometer,
+        base_cost: 400_000_000.0,
+        cost_ratio: 1.24,
+        base_rate: 60_000.0,
+        unlock: Unlock::SectorAtLeast(15),
+    },
+    GeneratorDef {
+        id: GeneratorId::HorizonArray,
+        base_cost: 100_000_000_000.0,
+        cost_ratio: 1.26,
+        base_rate: 2_000_000.0,
+        unlock: Unlock::SectorAtLeast(30),
     },
 ];
 
@@ -190,6 +216,10 @@ pub enum UpgradeEffect {
     All(f64),
     /// Multiplies one generator tier by the given factor.
     Tier(GeneratorId, f64),
+    /// Multiplies Solar Wing supply by the given factor.
+    SolarWingSupply(f64),
+    /// Multiplies all power supply by the given factor.
+    AllPower(f64),
 }
 
 /// Definition of an in-run upgrade.
@@ -198,15 +228,15 @@ pub struct UpgradeDef {
     /// Stable id.
     pub id: UpgradeId,
     /// Cost in Echo.
-    pub cost: u32,
+    pub cost: u64,
     /// Production effect.
     pub effect: UpgradeEffect,
     /// Unlock condition.
     pub unlock: Unlock,
 }
 
-/// The eight Signal Chain upgrades, in [`UpgradeId`] order.
-pub const UPGRADES: [UpgradeDef; 8] = [
+/// The twelve Signal Chain upgrades, in [`UpgradeId`] order.
+pub const UPGRADES: [UpgradeDef; 12] = [
     UpgradeDef {
         id: UpgradeId::ImpedanceMatch,
         cost: 100,
@@ -254,6 +284,30 @@ pub const UPGRADES: [UpgradeDef; 8] = [
         cost: 150_000_000,
         effect: UpgradeEffect::All(3.0),
         unlock: Unlock::GeneratorsAtLeast(GeneratorId::SonarMast, 25),
+    },
+    UpgradeDef {
+        id: UpgradeId::LoadShedding,
+        cost: 5_000,
+        effect: UpgradeEffect::SolarWingSupply(2.0),
+        unlock: Unlock::PowerSourcesAtLeast(PowerSourceId::SolarWing, 20),
+    },
+    UpgradeDef {
+        id: UpgradeId::TorusCoupling,
+        cost: 5_000_000,
+        effect: UpgradeEffect::AllPower(2.0),
+        unlock: Unlock::PowerSourcesAtLeast(PowerSourceId::FusionTorus, 1),
+    },
+    UpgradeDef {
+        id: UpgradeId::BaselineTuning,
+        cost: 2_000_000_000,
+        effect: UpgradeEffect::Tier(GeneratorId::Interferometer, 3.0),
+        unlock: Unlock::GeneratorsAtLeast(GeneratorId::Interferometer, 1),
+    },
+    UpgradeDef {
+        id: UpgradeId::HorizonLock,
+        cost: 5_000_000_000_000,
+        effect: UpgradeEffect::Tier(GeneratorId::HorizonArray, 3.0),
+        unlock: Unlock::GeneratorsAtLeast(GeneratorId::HorizonArray, 1),
     },
 ];
 
@@ -579,11 +633,13 @@ mod tests {
 
     #[test]
     fn test_generator_table_exact() {
-        let expected: [(&str, f64, f64, f64); 4] = [
+        let expected: [(&str, f64, f64, f64); 6] = [
             ("hydrophone", 10.0, 1.15, 0.5),
             ("drifter", 250.0, 1.18, 8.0),
             ("sonar_mast", 20_000.0, 1.20, 120.0),
             ("tidal_core", 2_500_000.0, 1.22, 2500.0),
+            ("interferometer", 400_000_000.0, 1.24, 60_000.0),
+            ("horizon_array", 100_000_000_000.0, 1.26, 2_000_000.0),
         ];
         for (i, (name, base, ratio, rate)) in expected.iter().enumerate() {
             let def = &GENERATORS[i];
@@ -604,12 +660,14 @@ mod tests {
             GENERATORS[3].unlock,
             Unlock::GeneratorsAtLeast(GeneratorId::SonarMast, 5)
         );
+        assert_eq!(GENERATORS[4].unlock, Unlock::SectorAtLeast(15));
+        assert_eq!(GENERATORS[5].unlock, Unlock::SectorAtLeast(30));
     }
 
     #[test]
     fn test_upgrade_table_exact() {
         let costs = [
-            100u32,
+            100u64,
             750,
             8_000,
             40_000,
@@ -617,6 +675,10 @@ mod tests {
             2_000_000,
             25_000_000,
             150_000_000,
+            5_000,
+            5_000_000,
+            2_000_000_000,
+            5_000_000_000_000,
         ];
         for (i, cost) in costs.iter().enumerate() {
             assert_eq!(UPGRADES[i].cost, *cost);
@@ -635,13 +697,27 @@ mod tests {
             UpgradeEffect::Tier(GeneratorId::TidalCore, f) if f == 3.0
         ));
         assert!(matches!(UPGRADES[7].effect, UpgradeEffect::All(f) if f == 3.0));
+        assert!(matches!(UPGRADES[8].effect, UpgradeEffect::SolarWingSupply(f) if f == 2.0));
+        assert!(matches!(UPGRADES[9].effect, UpgradeEffect::AllPower(f) if f == 2.0));
+        assert!(matches!(
+            UPGRADES[10].effect,
+            UpgradeEffect::Tier(GeneratorId::Interferometer, f) if f == 3.0
+        ));
+        assert!(matches!(
+            UPGRADES[11].effect,
+            UpgradeEffect::Tier(GeneratorId::HorizonArray, f) if f == 3.0
+        ));
         assert_eq!(
             UPGRADES[0].unlock,
             Unlock::GeneratorsAtLeast(GeneratorId::Drifter, 1)
         );
         assert_eq!(
-            UPGRADES[7].unlock,
-            Unlock::GeneratorsAtLeast(GeneratorId::SonarMast, 25)
+            UPGRADES[8].unlock,
+            Unlock::PowerSourcesAtLeast(PowerSourceId::SolarWing, 20)
+        );
+        assert_eq!(
+            UPGRADES[9].unlock,
+            Unlock::PowerSourcesAtLeast(PowerSourceId::FusionTorus, 1)
         );
     }
 
@@ -794,12 +870,33 @@ mod tests {
 
     #[test]
     fn test_unlock_met() {
-        let mut generators = [0u32; 4];
-        assert!(Unlock::Always.met(&generators));
+        let mut generators = [0u32; 6];
+        assert!(Unlock::Always.met(&generators, 0, &[0; 4]));
         let unlock = Unlock::GeneratorsAtLeast(GeneratorId::Hydrophone, 10);
-        assert!(!unlock.met(&generators));
+        assert!(!unlock.met(&generators, 0, &[0; 4]));
         generators[GeneratorId::Hydrophone.index()] = 10;
-        assert!(unlock.met(&generators));
+        assert!(unlock.met(&generators, 0, &[0; 4]));
+
+        // Test SectorAtLeast.
+        assert!(!Unlock::SectorAtLeast(15).met(&generators, 14, &[0; 4]));
+        assert!(Unlock::SectorAtLeast(15).met(&generators, 15, &[0; 4]));
+        assert!(Unlock::SectorAtLeast(15).met(&generators, 30, &[0; 4]));
+
+        // Test PowerSourcesAtLeast.
+        assert!(
+            !Unlock::PowerSourcesAtLeast(PowerSourceId::SolarWing, 20).met(
+                &generators,
+                0,
+                &[19, 0, 0, 0]
+            )
+        );
+        assert!(
+            Unlock::PowerSourcesAtLeast(PowerSourceId::SolarWing, 20).met(
+                &generators,
+                0,
+                &[20, 0, 0, 0]
+            )
+        );
     }
 
     #[test]

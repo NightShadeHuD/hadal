@@ -45,11 +45,12 @@ impl MigrationChain {
         Self::default()
     }
 
-    /// The production migration chain (currently `1 -> 2` and `2 -> 3`).
+    /// The production migration chain (currently `1 -> 2`, `2 -> 3`, and `3 -> 4`).
     pub fn production() -> Self {
         let mut chain = Self::default();
         chain.register(1, 2, migrate_1_to_2);
         chain.register(2, 3, migrate_2_to_3);
+        chain.register(3, 4, migrate_3_to_4);
         chain
     }
 
@@ -137,6 +138,8 @@ fn migrate_2_to_3(mut value: Value) -> Result<Value, String> {
         run.insert(
             "generators".to_owned(),
             Value::Array(vec![
+                Value::from(0u64),
+                Value::from(0u64),
                 Value::from(0u64),
                 Value::from(0u64),
                 Value::from(0u64),
@@ -255,6 +258,50 @@ fn migrate_2_to_3(mut value: Value) -> Result<Value, String> {
 
     // Set refund_card_shown to true (will be shown on next load).
     meta.insert("refund_card_shown".to_owned(), Value::from(true));
+
+    Ok(value)
+}
+
+/// Schema 3 → 4: add `reach_best_sector` to MetaState; expand `auto_buy`
+/// and `generators` arrays from 4 to 6 elements.
+fn migrate_3_to_4(mut value: Value) -> Result<Value, String> {
+    let meta = value
+        .get_mut("state")
+        .and_then(Value::as_object_mut)
+        .ok_or_else(|| "missing state".to_owned())?
+        .get_mut("meta")
+        .and_then(Value::as_object_mut)
+        .ok_or_else(|| "missing state.meta".to_owned())?;
+
+    // Add reach_best_sector if missing.
+    if !meta.contains_key("reach_best_sector") {
+        meta.insert("reach_best_sector".to_owned(), Value::from(0u64));
+    }
+
+    // Expand auto_buy from 4 to 6 elements.
+    if let Some(auto_buy) = meta.get_mut("auto_buy")
+        && let Some(arr) = auto_buy.as_array_mut()
+    {
+        while arr.len() < 6 {
+            arr.push(Value::from(true));
+        }
+    }
+
+    // Expand generators from 4 to 6 elements.
+    let run = value
+        .get_mut("state")
+        .and_then(Value::as_object_mut)
+        .ok_or_else(|| "missing state".to_owned())?
+        .get_mut("run")
+        .and_then(Value::as_object_mut)
+        .ok_or_else(|| "missing state.run".to_owned())?;
+    if let Some(generators) = run.get_mut("generators")
+        && let Some(arr) = generators.as_array_mut()
+    {
+        while arr.len() < 6 {
+            arr.push(Value::from(0u64));
+        }
+    }
 
     Ok(value)
 }

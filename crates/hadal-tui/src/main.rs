@@ -256,15 +256,24 @@ mod headless_tests {
 
     #[test]
     fn verify_accepts_v2_envelope() {
-        // A v2 (current-schema) sealed envelope must verify and report schema 3.
+        // A v2 envelope must verify and report schema 2 (stored version).
+        // The migration chain v2→v3→v4 runs transparently during load.
         let dir = tempfile::tempdir().expect("tempdir");
         let path = dir.path().join("v2.json");
         let envelope = Envelope::sealed(&GameState::new(), 1_000, 1);
-        let bytes = serde_json::to_vec(&envelope).unwrap();
-        std::fs::write(&path, bytes).unwrap();
+        let mut bytes = serde_json::to_vec(&envelope).unwrap();
+        // Overwrite to v2 schema so the migration chain runs.
+        let mut value: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        value["schema_version"] = serde_json::json!(2);
+        // Recompute checksum after changing schema_version.
+        let checksum =
+            hadal_core::checksum_of(&serde_json::from_value::<Envelope>(value.clone()).unwrap());
+        value["checksum"] = serde_json::Value::String(checksum);
+        bytes = serde_json::to_vec(&value).unwrap();
+        std::fs::write(&path, &bytes).unwrap();
         assert!(verify_save(&path).is_ok());
         let (schema, _, _) = hadal_core::verify_save_bytes(&path).expect("verify_save_bytes");
-        assert_eq!(schema, 3, "stored schema_version must be 3 for a v2 file");
+        assert_eq!(schema, 2, "stored schema_version must be 2 for a v2 file");
     }
 
     #[test]

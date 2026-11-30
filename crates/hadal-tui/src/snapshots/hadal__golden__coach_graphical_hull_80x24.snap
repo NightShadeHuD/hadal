@@ -8,9 +8,9 @@ expression: "draw(80, 24, &ui)"
 │  TUTORIAL 09/12 · SECOND SIGNAL                 TARGET DESCENT TAB  [S] SKIP │
 │  Reach 1.00M Peak and descend again. Hulls make this run faster.             │
 │WHY Fathoms and hulls persist, so each run starts stronger and reaches a      │
-│    higher Peak.                                                              │
 │[READY] 2 then p then y descend  DESCENTS 12 / 2 █████                        │
-│TRENCH                │RUN    peak 910M   rate 24.0M/s                        │
+│                                                                              │
+│TRENCH                │RUN    peak 910M   rate 3.01B/s                        │
 │  ·│░░░░░░░░░░░░░░░░░░│  descents 12  best 840B  era F 120  life F 300        │
 │  ·│░░▄███▄░░░░░░░░░░░│DESCENT +16 FATHOMS   READY                            │
 │  ·◆▁▁█████▁▁▁▁▁▁▁▁▁▁▁│NEXT    1.00B  ████████░░  83%                         │

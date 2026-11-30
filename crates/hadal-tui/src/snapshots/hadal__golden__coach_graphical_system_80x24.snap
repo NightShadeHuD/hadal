@@ -8,8 +8,8 @@ expression: "draw(80, 24, &ui)"
 │  TUTORIAL 11/12 · SECOND SIGNAL                        TARGET HELP  [S] SKIP │
 │  Press ?. Arrows scroll; read the TUTORIAL REFERENCE, then Esc.              │
 │WHY Every step's full explanation and every term are documented; reopen it    │
-│    any time.                                                                 │
 │[READY] ? open, Esc close                                                     │
+│                                                                              │
 │SETTINGS                                                                      │
 │  THEME                abyss                                                  │
 │  REDUCE MOTION        OFF                                                    │

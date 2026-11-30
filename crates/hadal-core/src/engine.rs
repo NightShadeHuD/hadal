@@ -278,7 +278,7 @@ impl Engine {
         ] {
             state.meta.logs.insert(id);
         }
-        state.meta.auto_buy = [true; 4];
+        state.meta.auto_buy = [true; 6];
 
         state.meta.stats.lifetime_echo = dec_f64(1.2e10);
         state.meta.stats.best_peak = dec_f64(8.4e11);
@@ -290,7 +290,7 @@ impl Engine {
 
         state.run.echo = dec_f64(5.2e8);
         state.run.peak_echo = dec_f64(9.1e8);
-        state.run.generators = [46, 28, 14, 6];
+        state.run.generators = [46, 28, 14, 6, 3, 1];
         for id in UpgradeId::ALL {
             state.run.upgrades.insert(*id);
         }
@@ -611,10 +611,11 @@ impl Engine {
         id: GeneratorId,
         quantity: BuyQuantity,
     ) -> Result<(), ActionError> {
-        if !tables::generator_def(id)
-            .unlock
-            .met(&self.state.run.generators)
-        {
+        if !tables::generator_def(id).unlock.met(
+            &self.state.run.generators,
+            self.state.meta.reach_best_sector,
+            &self.state.run.power_sources,
+        ) {
             return Err(ActionError::Locked);
         }
         let owned = self.state.run.generators[id.index()];
@@ -685,15 +686,22 @@ impl Engine {
             self.state.meta.power_unlocked[PowerSourceId::FusionTorus.index()] = true;
         }
 
-        // Zero Point Tap: no unlock in J4 (remains locked).
+        // Zero Point Tap: unlocks when Interferometer is available
+        // (reach_best_sector ≥ 15).
+        if !self.state.meta.power_unlocked[PowerSourceId::ZeroPointTap.index()]
+            && self.state.meta.reach_best_sector >= 15
+        {
+            self.state.meta.power_unlocked[PowerSourceId::ZeroPointTap.index()] = true;
+        }
     }
 
     /// Buys generator units without emitting an event.
     fn buy_generator_units(&mut self, id: GeneratorId, count: u32) -> Result<(), ActionError> {
-        if !tables::generator_def(id)
-            .unlock
-            .met(&self.state.run.generators)
-        {
+        if !tables::generator_def(id).unlock.met(
+            &self.state.run.generators,
+            self.state.meta.reach_best_sector,
+            &self.state.run.power_sources,
+        ) {
             return Err(ActionError::Locked);
         }
         if count == 0 {
@@ -718,10 +726,14 @@ impl Engine {
             return Err(ActionError::AlreadyOwned);
         }
         let def = tables::upgrade_def(id);
-        if !def.unlock.met(&self.state.run.generators) {
+        if !def.unlock.met(
+            &self.state.run.generators,
+            self.state.meta.reach_best_sector,
+            &self.state.run.power_sources,
+        ) {
             return Err(ActionError::Locked);
         }
-        let cost = Decimal::from_u64(def.cost as u64);
+        let cost = Decimal::from_u64(def.cost);
         if self.state.run.echo < cost {
             return Err(ActionError::InsufficientFunds);
         }
@@ -733,7 +745,7 @@ impl Engine {
     }
 
     fn do_buy_upgrade(&mut self, id: UpgradeId) -> Result<(), ActionError> {
-        let cost = Decimal::from_u64(tables::upgrade_def(id).cost as u64);
+        let cost = Decimal::from_u64(tables::upgrade_def(id).cost);
         self.buy_upgrade_units(id)?;
         self.push_event(Event::PurchasedUpgrade { id, cost });
         self.refresh_achievements_and_logs();
@@ -810,9 +822,9 @@ impl Engine {
         run.echo = Decimal::ZERO;
         run.peak_echo = Decimal::ZERO;
         run.generators = if recall {
-            [tables::BALLAST_RECALL_HYDROPHONES, 0, 0, 0]
+            [tables::BALLAST_RECALL_HYDROPHONES, 0, 0, 0, 0, 0]
         } else {
-            [0; 4]
+            [0; 6]
         };
         run.upgrades.clear();
         run.charge_ticks = tables::PULSE_CAPACITOR_TICKS;
@@ -840,10 +852,11 @@ impl Engine {
             if !self.state.meta.auto_buy[index] {
                 continue;
             }
-            if !tables::generator_def(*id)
-                .unlock
-                .met(&self.state.run.generators)
-            {
+            if !tables::generator_def(*id).unlock.met(
+                &self.state.run.generators,
+                self.state.meta.reach_best_sector,
+                &self.state.run.power_sources,
+            ) {
                 continue;
             }
             let cost = generator_unit_cost(*id, self.state.run.generators[index]);
@@ -870,16 +883,20 @@ impl Engine {
         if !self.state.meta.hulls.contains(&HullId::ChainAutomator) {
             return;
         }
-        let mut best: Option<(UpgradeId, u32)> = None;
+        let mut best: Option<(UpgradeId, u64)> = None;
         for id in UpgradeId::ALL {
             if self.state.run.upgrades.contains(id) {
                 continue;
             }
             let def = tables::upgrade_def(*id);
-            if !def.unlock.met(&self.state.run.generators) {
+            if !def.unlock.met(
+                &self.state.run.generators,
+                self.state.meta.reach_best_sector,
+                &self.state.run.power_sources,
+            ) {
                 continue;
             }
-            let cost = Decimal::from_u64(def.cost as u64);
+            let cost = Decimal::from_u64(def.cost);
             if cost > self.state.run.echo {
                 continue;
             }
@@ -1094,7 +1111,7 @@ pub(crate) fn global_multiplier(state: &GameState) -> Decimal {
 pub(crate) fn production_rate(state: &GameState) -> Decimal {
     // Fold all upgrade effects in one pass.
     let mut global_upgrades = Decimal::ONE;
-    let mut tiers = [Decimal::ONE; 4];
+    let mut tiers = [Decimal::ONE; 6];
     for upgrade in UpgradeId::ALL {
         if !state.run.upgrades.contains(upgrade) {
             continue;
@@ -1104,6 +1121,7 @@ pub(crate) fn production_rate(state: &GameState) -> Decimal {
             UpgradeEffect::Tier(target, factor) => {
                 tiers[target.index()] = tiers[target.index()].mul(dec_f64(factor));
             }
+            UpgradeEffect::SolarWingSupply(_) | UpgradeEffect::AllPower(_) => {}
         }
     }
 
@@ -1572,7 +1590,7 @@ mod tests {
 
         engine.state.run.echo = Decimal::from_u64(5);
         engine.state.run.peak_echo = Decimal::from_parts(1.0, 6).unwrap();
-        engine.state.run.generators = [7, 2, 1, 0];
+        engine.state.run.generators = [7, 2, 1, 0, 0, 0];
         engine.state.run.upgrades.insert(UpgradeId::ImpedanceMatch);
         engine.state.run.charge_ticks = 100;
         engine.state.run.carrier_band = 3;
@@ -1589,12 +1607,12 @@ mod tests {
         assert!(engine.state.meta.hulls.contains(&HullId::BallastRecall));
         assert!(engine.state.meta.hulls.contains(&HullId::DeepMemory));
         assert_eq!(engine.state.meta.stats.descents, 1);
-        assert_eq!(engine.state.meta.auto_buy, [true; 4]);
+        assert_eq!(engine.state.meta.auto_buy, [true; 6]);
 
         // Reset.
         assert!(engine.state.run.echo.is_zero());
         assert!(engine.state.run.peak_echo.is_zero());
-        assert_eq!(engine.state.run.generators, [5, 0, 0, 0]);
+        assert_eq!(engine.state.run.generators, [5, 0, 0, 0, 0, 0]);
         assert!(engine.state.run.upgrades.is_empty());
         assert_eq!(engine.state.run.charge_ticks, tables::PULSE_CAPACITOR_TICKS);
         assert_eq!(engine.state.run.carrier_band, 0);
@@ -1605,10 +1623,10 @@ mod tests {
     #[test]
     fn test_descent_without_ballast_recall_zeroes_generators() {
         let mut engine = Engine::new();
-        engine.state.run.generators = [9, 3, 0, 0];
+        engine.state.run.generators = [9, 3, 0, 0, 0, 0];
         engine.state.run.peak_echo = Decimal::from_parts(1.0, 6).unwrap();
         assert_eq!(engine.apply(Action::Descend), Ok(()));
-        assert_eq!(engine.state.run.generators, [0; 4]);
+        assert_eq!(engine.state.run.generators, [0; 6]);
     }
 
     #[test]
@@ -1784,7 +1802,7 @@ mod tests {
         let mut engine = Engine::new();
         insert_all_hulls(&mut engine);
         engine.state.meta.auto_descend_at = 10;
-        engine.state.meta.auto_buy = [true; 4];
+        engine.state.meta.auto_buy = [true; 6];
         engine
     }
 
@@ -1813,7 +1831,9 @@ mod tests {
                 });
             }
             if t % 100 == 0 {
-                let _ = engine.apply(Action::BuyUpgrade(UpgradeId::ALL[((t / 100) % 8) as usize]));
+                let _ = engine.apply(Action::BuyUpgrade(
+                    UpgradeId::ALL[((t / 100) % 12) as usize],
+                ));
             }
             if engine.view().can_descend() && engine.state.meta.stats.descents < 2 {
                 let _ = engine.apply(Action::Descend);
@@ -1944,7 +1964,7 @@ mod tests {
     fn test_tick_purchase_before_production() {
         let mut engine = Engine::new();
         engine.state.meta.hulls.insert(HullId::AutoBuyI);
-        engine.state.meta.auto_buy = [true; 4];
+        engine.state.meta.auto_buy = [true; 6];
         engine.state.run.echo = Decimal::from_u64(10);
         engine.tick();
         // The hydrophone was bought in step 3; rate in step 4 sees it:
@@ -1957,8 +1977,8 @@ mod tests {
     fn test_auto_buy_value_order_lower_rate_wins() {
         let mut engine = Engine::new();
         engine.state.meta.hulls.insert(HullId::AutoBuyII);
-        engine.state.meta.auto_buy = [true; 4];
-        engine.state.run.generators = [10, 6, 0, 0];
+        engine.state.meta.auto_buy = [true; 6];
+        engine.state.run.generators = [10, 6, 0, 0, 0, 0];
         engine.state.run.echo = Decimal::from_u64(1_000_000);
         engine.tick();
         // Hydrophone has the lowest base rate but the best value.
@@ -1971,8 +1991,8 @@ mod tests {
     fn test_auto_buy_gating_by_hull() {
         let mut engine = Engine::new();
         engine.state.meta.hulls.insert(HullId::AutoBuyI); // only tiers 0..2
-        engine.state.meta.auto_buy = [true; 4];
-        engine.state.run.generators = [10, 6, 0, 0];
+        engine.state.meta.auto_buy = [true; 6];
+        engine.state.run.generators = [10, 6, 0, 0, 0, 0];
         engine.state.run.echo = Decimal::from_u64(1_000_000);
         engine.tick();
         assert_eq!(
@@ -1986,8 +2006,8 @@ mod tests {
     fn test_auto_buy_respects_toggle() {
         let mut engine = Engine::new();
         engine.state.meta.hulls.insert(HullId::AutoBuyI);
-        engine.state.meta.auto_buy = [false, true, true, true];
-        engine.state.run.generators = [10, 6, 0, 0];
+        engine.state.meta.auto_buy = [false, true, true, true, true, true];
+        engine.state.run.generators = [10, 6, 0, 0, 0, 0];
         engine.state.run.echo = Decimal::from_u64(1_000_000);
         engine.tick();
         assert_eq!(engine.view().generator_owned(GeneratorId::Hydrophone), 10);
@@ -1998,15 +2018,15 @@ mod tests {
     fn test_auto_buy_no_funds_and_cadence() {
         let mut engine = Engine::new();
         engine.state.meta.hulls.insert(HullId::AutoBuyI);
-        engine.state.meta.auto_buy = [true; 4];
+        engine.state.meta.auto_buy = [true; 6];
         engine.state.run.echo = Decimal::ZERO;
         engine.tick();
         assert_eq!(engine.state.meta.stats.purchases, 0);
 
         let mut engine = Engine::new();
         engine.state.meta.hulls.insert(HullId::AutoBuyI);
-        engine.state.meta.auto_buy = [true; 4];
-        engine.state.run.generators = [10, 6, 0, 0];
+        engine.state.meta.auto_buy = [true; 6];
+        engine.state.run.generators = [10, 6, 0, 0, 0, 0];
         engine.state.run.echo = Decimal::from_u64(1_000_000_000);
         engine.advance(10);
         assert_eq!(engine.state.meta.stats.purchases, 1);
@@ -2018,7 +2038,7 @@ mod tests {
     fn test_chain_automator() {
         let mut engine = Engine::new();
         engine.state.meta.hulls.insert(HullId::ChainAutomator);
-        engine.state.run.generators = [25, 6, 25, 1];
+        engine.state.run.generators = [25, 6, 25, 1, 0, 0];
         engine.state.run.echo = Decimal::from_u64(1_000_000_000);
         engine.tick();
         assert_eq!(engine.state.run.upgrades.len(), 1);
@@ -2046,7 +2066,7 @@ mod tests {
 
         let mut engine = Engine::new();
         engine.state.meta.hulls.insert(HullId::ChainAutomator);
-        engine.state.run.generators = [1, 0, 0, 0];
+        engine.state.run.generators = [1, 0, 0, 0, 0, 0];
         engine.state.run.echo = Decimal::from_u64(1_000_000_000);
         engine.tick();
         // Impedance needs a Drifter; Sweep needs 10 Hydrophones.
@@ -2234,9 +2254,9 @@ mod tests {
     fn test_descent_by_automation_reset_scope() {
         let mut engine = Engine::new();
         insert_all_hulls(&mut engine);
-        engine.state.meta.auto_buy = [true; 4];
+        engine.state.meta.auto_buy = [true; 6];
         engine.state.meta.auto_descend_at = 3;
-        engine.state.run.generators = [7, 2, 0, 0];
+        engine.state.run.generators = [7, 2, 0, 0, 0, 0];
         engine.state.run.upgrades.insert(UpgradeId::ImpedanceMatch);
         engine.state.run.peak_echo = Decimal::from_parts(1.0, 6).unwrap();
         engine.state.run.echo = Decimal::from_parts(1.0, 6).unwrap();
@@ -2249,7 +2269,7 @@ mod tests {
         assert!(engine.state.meta.stats.purchases >= 1);
         assert!(engine.state.run.echo.is_zero());
         assert!(engine.state.run.peak_echo.is_zero());
-        assert_eq!(engine.state.run.generators, [5, 0, 0, 0]);
+        assert_eq!(engine.state.run.generators, [5, 0, 0, 0, 0, 0]);
         assert!(engine.state.run.upgrades.is_empty());
         assert_eq!(engine.state.run.charge_ticks, tables::PULSE_CAPACITOR_TICKS);
         assert_eq!(engine.state.run.carrier_band, 0);
@@ -2296,7 +2316,7 @@ mod tests {
         );
         assert_eq!(
             a.state_hash(),
-            "4dad631e17511ab037d08ada2ec8b616c10bc569a160643174fb40e9a2b22302"
+            "39d864d08665d0347e4cc8a4f825a3066192f273dd961d04651b6b321fd05e5f"
         );
     }
 
@@ -2309,7 +2329,7 @@ mod tests {
         assert_eq!(a.state_hash(), b.state_hash());
         assert_eq!(
             a.state_hash(),
-            "a992c0e0a87d202558ab55e73973868e05e339782c906a606710838a401415e0"
+            "0509dcde88c9d35ed7993aef2d539db270a2f48fbcc93373afe2a98722e27569"
         );
     }
 
@@ -2359,8 +2379,8 @@ mod tests {
         fn setup() -> Engine {
             let mut engine = Engine::new();
             engine.state.meta.hulls.insert(HullId::AutoBuyII);
-            engine.state.meta.auto_buy = [true; 4];
-            engine.state.run.generators = [10, 6, 0, 0];
+            engine.state.meta.auto_buy = [true; 6];
+            engine.state.run.generators = [10, 6, 0, 0, 0, 0];
             engine.state.run.echo = Decimal::from_u64(1_000_000);
             engine
         }
@@ -2583,6 +2603,8 @@ mod tests {
             GeneratorId::Drifter,
             GeneratorId::SonarMast,
             GeneratorId::TidalCore,
+            GeneratorId::Interferometer,
+            GeneratorId::HorizonArray,
         ] {
             let _ = engine.apply(Action::BuyGenerator {
                 id,
@@ -2753,5 +2775,62 @@ mod tests {
         assert!(!engine.tutorial().skipped);
         assert!(engine.tutorial().progress.is_none());
         assert_eq!(engine.tutorial().chapter, 2);
+    }
+
+    // -----------------------------------------------------------------
+    // M1-J3: Zero-Point Tap unlock
+    // -----------------------------------------------------------------
+
+    #[test]
+    fn test_zero_point_tap_unlocks_at_sector_15() {
+        let mut engine = Engine::new();
+        // Initially locked.
+        assert!(!engine.state.meta.power_unlocked[PowerSourceId::ZeroPointTap.index()]);
+
+        // Sector 14: still locked.
+        engine.state.meta.reach_best_sector = 14;
+        engine.check_power_unlocks();
+        assert!(!engine.state.meta.power_unlocked[PowerSourceId::ZeroPointTap.index()]);
+
+        // Sector 15: unlocks.
+        engine.state.meta.reach_best_sector = 15;
+        engine.check_power_unlocks();
+        assert!(engine.state.meta.power_unlocked[PowerSourceId::ZeroPointTap.index()]);
+    }
+
+    // -----------------------------------------------------------------
+    // M1-J3: Six-listener guttering test
+    // -----------------------------------------------------------------
+
+    #[test]
+    fn test_six_listeners_guttering() {
+        let mut engine = Engine::new();
+        // Buy enough to unlock all generators including Interferometer and Horizon Array.
+        engine.state.run.generators = [50, 30, 15, 5, 1, 1];
+        engine.state.meta.reach_best_sector = 30;
+        for &id in UpgradeId::ALL {
+            engine.state.run.upgrades.insert(id);
+        }
+
+        let view = engine.view();
+
+        // All six generators must be countable.
+        assert_eq!(view.generator_owned(GeneratorId::Hydrophone), 50);
+        assert_eq!(view.generator_owned(GeneratorId::Drifter), 30);
+        assert_eq!(view.generator_owned(GeneratorId::SonarMast), 15);
+        assert_eq!(view.generator_owned(GeneratorId::TidalCore), 5);
+        assert_eq!(view.generator_owned(GeneratorId::Interferometer), 1);
+        assert_eq!(view.generator_owned(GeneratorId::HorizonArray), 1);
+
+        // Power draw must return a value for all six.
+        let draw = view.power_draw_kw();
+        assert!(draw > 0.0);
+
+        // Power fraction must be positive.
+        let supply = view.power_supply_kw();
+        assert!(supply > 0.0);
+        let fraction = view.power_fraction();
+        assert!(fraction > 0.0);
+        assert!(fraction <= 1.0);
     }
 }

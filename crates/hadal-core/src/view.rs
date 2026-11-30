@@ -81,9 +81,11 @@ impl StateView<'_> {
 
     /// Whether a generator is unlocked.
     pub fn generator_unlocked(&self, id: GeneratorId) -> bool {
-        tables::generator_def(id)
-            .unlock
-            .met(&self.state.run.generators)
+        tables::generator_def(id).unlock.met(
+            &self.state.run.generators,
+            self.state.meta.reach_best_sector,
+            &self.state.run.power_sources,
+        )
     }
 
     /// Owned count of a generator.
@@ -91,8 +93,8 @@ impl StateView<'_> {
         self.state.run.generators[id.index()]
     }
 
-    /// All four generator owned counts, in [`GeneratorId`] order.
-    pub fn generator_counts(&self) -> [u32; 4] {
+    /// All six generator owned counts, in [`GeneratorId`] order.
+    pub fn generator_counts(&self) -> [u32; 6] {
         self.state.run.generators
     }
 
@@ -146,7 +148,8 @@ impl StateView<'_> {
     /// Reserve power in kW (10 kW baseline).
     pub const POWER_RESERVE_KW: f64 = 10.0;
 
-    /// Total power supply in kW: reserve + Σ(base_kw × owned) per source.
+    /// Total power supply in kW: reserve + Σ(base_kw × owned) per source,
+    /// multiplied by active supply-effect upgrades.
     pub fn power_supply_kw(&self) -> f64 {
         let mut supply = Self::POWER_RESERVE_KW;
         for &id in PowerSourceId::ALL {
@@ -157,13 +160,43 @@ impl StateView<'_> {
             let def = tables::power_source_def(id);
             supply += def.base_kw * owned as f64;
         }
+
+        // Apply supply-effect upgrades.
+        let mut solar_mult = 1.0;
+        let mut all_power_mult = 1.0;
+        for id in UpgradeId::ALL {
+            if !self.state.run.upgrades.contains(id) {
+                continue;
+            }
+            match tables::upgrade_def(*id).effect {
+                tables::UpgradeEffect::SolarWingSupply(m) => solar_mult *= m,
+                tables::UpgradeEffect::AllPower(m) => all_power_mult *= m,
+                _ => {}
+            }
+        }
+
+        // Solar Wing supply is multiplied by SolarWingSupply effect.
+        let sw_owned = self.power_source_owned(PowerSourceId::SolarWing);
+        if sw_owned > 0 {
+            let sw_def = tables::power_source_def(PowerSourceId::SolarWing);
+            let sw_supply = sw_def.base_kw * sw_owned as f64 * solar_mult;
+            // Subtract the unmultiplied Solar Wing contribution and add the multiplied one.
+            supply = supply - sw_def.base_kw * sw_owned as f64 + sw_supply;
+        }
+
+        // All power is multiplied by AllPower effect.
+        if all_power_mult != 1.0 {
+            supply *= all_power_mult;
+        }
+
         supply
     }
 
     /// Total listener draw in kW.
     pub fn power_draw_kw(&self) -> f64 {
-        // Hydrophone: 1 kW, Drifter: 4 kW, SonarMast: 20 kW, TidalCore: 120 kW
-        let draws: [f64; 4] = [1.0, 4.0, 20.0, 120.0];
+        // Hydrophone: 1 kW, Drifter: 4 kW, SonarMast: 20 kW, TidalCore: 120 kW,
+        // Interferometer: 900 kW, Horizon Array: 7000 kW
+        let draws: [f64; 6] = [1.0, 4.0, 20.0, 120.0, 900.0, 7000.0];
         let mut draw = 0.0;
         for (i, id) in GeneratorId::ALL.iter().enumerate() {
             let owned = self.generator_owned(*id);
@@ -223,14 +256,16 @@ impl StateView<'_> {
 
     /// Whether an upgrade is unlocked (ignoring ownership).
     pub fn upgrade_unlocked(&self, id: UpgradeId) -> bool {
-        tables::upgrade_def(id)
-            .unlock
-            .met(&self.state.run.generators)
+        tables::upgrade_def(id).unlock.met(
+            &self.state.run.generators,
+            self.state.meta.reach_best_sector,
+            &self.state.run.power_sources,
+        )
     }
 
     /// Echo cost of an upgrade.
     pub fn upgrade_cost(&self, id: UpgradeId) -> Decimal {
-        Decimal::from_u64(tables::upgrade_def(id).cost as u64)
+        Decimal::from_u64(tables::upgrade_def(id).cost)
     }
 
     /// Whether an upgrade can be bought now.

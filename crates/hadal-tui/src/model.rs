@@ -6,7 +6,7 @@
 //! governor validation, bucket progress, and the tutorial hint.
 
 use hadal_core::StateView;
-use hadal_core::content::ids::{GeneratorId, HullId, UpgradeId};
+use hadal_core::content::ids::{GeneratorId, HullId, PowerSourceId, UpgradeId};
 use hadal_core::content::tables::{self, Unlock, UpgradeEffect};
 use hadal_core::decimal::{to_human_ceil, to_human_floor};
 use hadal_core::{BuyQuantity, Decimal};
@@ -38,6 +38,8 @@ pub fn generator_name(id: GeneratorId) -> &'static str {
         GeneratorId::Drifter => "Drifter",
         GeneratorId::SonarMast => "Sonar Mast",
         GeneratorId::TidalCore => "Tidal Core",
+        GeneratorId::Interferometer => "Interferometer",
+        GeneratorId::HorizonArray => "Horizon Array",
     }
 }
 
@@ -48,6 +50,8 @@ pub fn generator_plural(id: GeneratorId) -> &'static str {
         GeneratorId::Drifter => "Drifters",
         GeneratorId::SonarMast => "Sonar Masts",
         GeneratorId::TidalCore => "Tidal Cores",
+        GeneratorId::Interferometer => "Interferometers",
+        GeneratorId::HorizonArray => "Horizon Arrays",
     }
 }
 
@@ -58,6 +62,8 @@ pub fn generator_key(id: GeneratorId) -> char {
         GeneratorId::Drifter => 'd',
         GeneratorId::SonarMast => 'm',
         GeneratorId::TidalCore => 'c',
+        GeneratorId::Interferometer => 'i',
+        GeneratorId::HorizonArray => 'a',
     }
 }
 
@@ -67,6 +73,16 @@ pub fn generator_count_name(id: GeneratorId, count: u32) -> &'static str {
         generator_name(id)
     } else {
         generator_plural(id)
+    }
+}
+
+/// Display name for a power source.
+pub fn power_source_name(id: PowerSourceId) -> &'static str {
+    match id {
+        PowerSourceId::SolarWing => "Solar Wing",
+        PowerSourceId::FuelCell => "Fuel Cell",
+        PowerSourceId::FusionTorus => "Fusion Torus",
+        PowerSourceId::ZeroPointTap => "Zero-Point Tap",
     }
 }
 
@@ -85,6 +101,7 @@ pub fn generator_unit_rate(view: StateView<'_>, id: GeneratorId) -> Decimal {
                 tier = tier.mul(dec_f64(factor));
             }
             UpgradeEffect::Tier(..) => {}
+            UpgradeEffect::SolarWingSupply(_) | UpgradeEffect::AllPower(_) => {}
         }
     }
     let def = tables::generator_def(id);
@@ -124,6 +141,10 @@ pub fn upgrade_name(id: UpgradeId) -> &'static str {
         UpgradeId::MastPhasing => "Mast Phasing",
         UpgradeId::CoreResonance => "Core Resonance",
         UpgradeId::FullSpectrum => "Full Spectrum",
+        UpgradeId::LoadShedding => "Load Shedding",
+        UpgradeId::TorusCoupling => "Torus Coupling",
+        UpgradeId::BaselineTuning => "Baseline Tuning",
+        UpgradeId::HorizonLock => "Horizon Lock",
     }
 }
 
@@ -140,6 +161,12 @@ pub fn upgrade_effect_text(id: UpgradeId, ascii: bool) -> String {
                 multiplier_glyph(ascii)
             )
         }
+        UpgradeEffect::SolarWingSupply(factor) => {
+            format!("solar_wing {}{factor}", multiplier_glyph(ascii))
+        }
+        UpgradeEffect::AllPower(factor) => {
+            format!("all_power {}{factor}", multiplier_glyph(ascii))
+        }
     }
 }
 
@@ -155,6 +182,12 @@ pub fn upgrade_effect_compact(id: UpgradeId, ascii: bool) -> String {
                 generator_name(target),
                 multiplier_glyph(ascii)
             )
+        }
+        UpgradeEffect::SolarWingSupply(factor) => {
+            format!("solar_wing {}{factor}", multiplier_glyph(ascii))
+        }
+        UpgradeEffect::AllPower(factor) => {
+            format!("all_power {}{factor}", multiplier_glyph(ascii))
         }
     }
 }
@@ -174,6 +207,10 @@ pub fn unlock_requirement(unlock: Unlock) -> Option<String> {
         Unlock::Always => None,
         Unlock::GeneratorsAtLeast(id, count) => {
             Some(format!("{count} {}", generator_count_name(id, count)))
+        }
+        Unlock::SectorAtLeast(sector) => Some(format!("sector >={sector}")),
+        Unlock::PowerSourcesAtLeast(id, count) => {
+            Some(format!("{count} {}", power_source_name(id)))
         }
     }
 }
@@ -612,7 +649,7 @@ mod tests {
             value["meta"]["stats"]["pulses_manual"] = serde_json::json!(1);
             value["run"]["charge_ticks"] = serde_json::json!(0);
             value["run"]["echo"] = serde_json::json!("0");
-            value["run"]["generators"] = serde_json::json!([0, 0, 0, 0]);
+            value["run"]["generators"] = serde_json::json!([0, 0, 0, 0, 0, 0]);
             value["run"]["upgrades"] = serde_json::json!([]);
         });
         assert!(line(&engine).contains("pulse until you can afford a Hydrophone"));
@@ -622,7 +659,7 @@ mod tests {
             value["meta"]["stats"]["pulses_manual"] = serde_json::json!(1);
             value["run"]["charge_ticks"] = serde_json::json!(0);
             value["run"]["echo"] = serde_json::json!("10");
-            value["run"]["generators"] = serde_json::json!([0, 0, 0, 0]);
+            value["run"]["generators"] = serde_json::json!([0, 0, 0, 0, 0, 0]);
             value["run"]["upgrades"] = serde_json::json!([]);
         });
         assert!(line(&engine).contains("buy a Hydrophone"));
@@ -632,7 +669,7 @@ mod tests {
             value["meta"]["stats"]["pulses_manual"] = serde_json::json!(1);
             value["run"]["charge_ticks"] = serde_json::json!(0);
             value["run"]["echo"] = serde_json::json!("100");
-            value["run"]["generators"] = serde_json::json!([20, 1, 0, 0]);
+            value["run"]["generators"] = serde_json::json!([20, 1, 0, 0, 0, 0]);
             value["run"]["upgrades"] = serde_json::json!([]);
         });
         assert!(
@@ -646,7 +683,7 @@ mod tests {
             value["meta"]["stats"]["pulses_manual"] = serde_json::json!(1);
             value["run"]["charge_ticks"] = serde_json::json!(0);
             value["run"]["echo"] = serde_json::json!("0");
-            value["run"]["generators"] = serde_json::json!([1, 0, 0, 0]);
+            value["run"]["generators"] = serde_json::json!([1, 0, 0, 0, 0, 0]);
             value["run"]["upgrades"] = serde_json::json!([]);
             value["run"]["carrier_band"] = serde_json::json!(0);
             value["run"]["peak_echo"] = serde_json::json!("0");
@@ -660,7 +697,7 @@ mod tests {
             value["meta"]["stats"]["pulses_manual"] = serde_json::json!(1);
             value["run"]["charge_ticks"] = serde_json::json!(0);
             value["run"]["echo"] = serde_json::json!("0");
-            value["run"]["generators"] = serde_json::json!([1, 0, 0, 0]);
+            value["run"]["generators"] = serde_json::json!([1, 0, 0, 0, 0, 0]);
             value["run"]["upgrades"] = serde_json::json!(["impedance_match"]);
             value["run"]["carrier_band"] = serde_json::json!(0);
             value["run"]["peak_echo"] = serde_json::json!("5000000");
@@ -680,7 +717,7 @@ mod tests {
         );
 
         let engine = engine_with(|value| {
-            value["run"]["generators"] = serde_json::json!([1, 0, 0, 0]);
+            value["run"]["generators"] = serde_json::json!([1, 0, 0, 0, 0, 0]);
             value["run"]["upgrades"] = serde_json::json!([]);
             value["run"]["echo"] = serde_json::json!("0");
         });

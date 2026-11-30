@@ -10,10 +10,10 @@ expression: "draw(140, 40, &ui)"
 │                    ▄▀▀           █           ▀▀▄                   │      ███ ███ █ █                                                    │
 │                 ▄▄▀              █              ▀▄▄                │        █ █   █ █                                                    │
 │               ▄█                 █         ██      █▄              │      ███ ███ ███                                                    │
-│              █  ▀▄         ▄▄▀▀▀▀█▀▀▀▀▄▄         ▄▀  █             │ RATE +24.0M/s                                                       │
+│              █  ▀▄         ▄▄▀▀▀▀█▀▀▀▀▄▄         ▄▀  █             │ RATE +3.01B/s                                                       │
 │            ▄▀     ▀▄   ▄▄▀▀      █      ▀▀▄▄   ▄▀     ▀▄           │ HIST .............................................................. │
 │           █         ▀▄▀          █          ▀▄▀         █          │ PULSE   ████████████████████████████████ 100%  READY                │
-│          █         ▄▀ ▀▄ ▄▄      █         ▄▀ ▀▄▄        █         │ PWR     0% SHORT  ░░░░░░░░░░░░░░░░░░░░░░░░  10 / 1,158 kW           │
+│          █         ▄▀ ▀▄ ▄▄      █         ▄▀ ▀▄▄        █         │ PWR     0% SHORT  ░░░░░░░░░░░░░░░░░░░░░░░░  20 / 10,858 kW          │
 │         ▄▀        ▄▀    ▀▀▀    ▄▄█▄▄     ▄▀  ▄▀▀▄▄       ▀▄        │ PEAK         910M                                                   │
 │         █        ▄▀       ▀▄▄▀▀  █  ▀▀▄▄▀ ▄▀█▄▀███▀       █        │ FATHOM       140                                                    │
 │        █        ▄▀        ▄▀▀▄   █   ▄▀█████▀▀█▄▄██▀       █       │ NEXT    1.00B  ████████░░  83%                                      │
@@ -37,7 +37,7 @@ expression: "draw(140, 40, &ui)"
 │  Mast Phasing        2.00M OWNED Sonar Masts ×4                                                                                          │
 │  Core Resonance      25.0M OWNED Tidal Cores ×3                                                                                          │
 │  Full Spectrum        150M OWNED all production ×3                                                                                       │
-│                                                                                                                                          │
+│  Load Shedding       5,000 OWNED solar_wing ×2                                                                                           │
 │› h  buy a Hydrophone. It produces while you do not.                                                                                      │
 │LISTENING                                                                                                                                 │
 │SPACE pulse  u chain  2 descent  ? manual  Ctrl+S save  q quit                                                                            │

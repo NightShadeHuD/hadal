@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removed carrier tuning, Tuned Ballast, and dead band stats; the six-band carrier alphabet is retained for decoding.
 - v0.3.0 (schema v2) saves migrate to schema v3: Charts are kept and hull costs refunded, with a one-time REFIT COMPLETE card.
 - Added four power sources with supply/draw and SHORT power fraction; Zero-Point Tap stays locked until M1-J3 wires its unlock.
+- Added four Signal Chain upgrades, Interferometer/Horizon Array listeners, reach_best_sector, and the Zero-Point Tap unlock.
 
 ## [0.3.0] - 2026-11-28
 

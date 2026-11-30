@@ -99,7 +99,12 @@ fn settings_rows(ui: &UiState<'_>, width: usize) -> Vec<SystemRow> {
         Some(view) => format!("STEP {}/12", view.index.saturating_add(1)),
         None => "UNAVAILABLE".to_owned(),
     };
-    push_setting(&mut rows, 10, "TUTORIAL".to_owned(), &tutorial);
+    push_setting(
+        &mut rows,
+        6 + GeneratorId::ALL.len(),
+        "TUTORIAL".to_owned(),
+        &tutorial,
+    );
     for line in hull_summary(ui, width) {
         rows.push(SystemRow {
             text: line,
@@ -385,7 +390,7 @@ mod tests {
         let ui = make_ui(&engine, &anim);
         let rows = settings_rows(&ui, 78);
         let focused: Vec<usize> = rows.iter().filter_map(|row| row.focus).collect();
-        assert_eq!(focused, (0..11).collect::<Vec<_>>());
+        assert_eq!(focused, (0..13).collect::<Vec<_>>());
         let joined = rows
             .iter()
             .map(|row| row.text.as_str())
@@ -402,6 +407,8 @@ mod tests {
             "AUTO-BUY Drifter",
             "AUTO-BUY Sonar Mast",
             "AUTO-BUY Tidal Core",
+            "AUTO-BUY Interferometer",
+            "AUTO-BUY Horizon Array",
             "TUTORIAL",
         ] {
             assert!(joined.contains(label), "missing {label}");

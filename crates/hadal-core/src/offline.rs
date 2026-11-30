@@ -100,7 +100,7 @@ mod tests {
         for hull in hulls {
             engine.state.meta.hulls.insert(*hull);
         }
-        engine.state.meta.auto_buy = [true; 4];
+        engine.state.meta.auto_buy = [true; 6];
         engine.state.meta.auto_descend_at = governor;
         engine
     }

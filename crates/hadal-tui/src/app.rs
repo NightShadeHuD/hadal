@@ -265,7 +265,7 @@ struct AnimState {
     echo: EchoTween,
     pulse_started: Option<Instant>,
     carrier_flash_until: Option<Instant>,
-    row_flash_until: [Option<Instant>; 4],
+    row_flash_until: [Option<Instant>; 6],
     started: Instant,
     samples: [Decimal; 64],
     head: usize,
@@ -278,7 +278,7 @@ impl AnimState {
             echo: EchoTween::new(echo),
             pulse_started: None,
             carrier_flash_until: None,
-            row_flash_until: [None; 4],
+            row_flash_until: [None; 6],
             started: Instant::now(),
             samples: [Decimal::ZERO; 64],
             head: 0,
@@ -3224,7 +3224,7 @@ mod tests {
         let anim = session.ui_anim(now);
         assert!(anim.pulse_phase.is_none());
         assert!(!anim.carrier_flash);
-        assert_eq!(anim.row_flash, [false; 4]);
+        assert_eq!(anim.row_flash, [false; 6]);
         assert_eq!(session.engine.view().pulses_manual(), 1);
         assert!(session.engine.view().echo() > Decimal::ZERO);
     }
@@ -3393,7 +3393,7 @@ mod tests {
             value["meta"]["stats"]["pulses_manual"] = serde_json::json!(1);
             value["run"]["charge_ticks"] = serde_json::json!(0);
             value["run"]["echo"] = serde_json::json!("0");
-            value["run"]["generators"] = serde_json::json!([0, 0, 0, 0]);
+            value["run"]["generators"] = serde_json::json!([0, 0, 0, 0, 0, 0]);
             value["run"]["upgrades"] = serde_json::json!([]);
         });
         assert!(
@@ -3405,7 +3405,7 @@ mod tests {
             value["meta"]["stats"]["pulses_manual"] = serde_json::json!(1);
             value["run"]["charge_ticks"] = serde_json::json!(0);
             value["run"]["echo"] = serde_json::json!("0");
-            value["run"]["generators"] = serde_json::json!([1, 0, 0, 0]);
+            value["run"]["generators"] = serde_json::json!([1, 0, 0, 0, 0, 0]);
             value["run"]["upgrades"] = serde_json::json!([]);
             value["run"]["carrier_band"] = serde_json::json!(2);
         });
@@ -3414,7 +3414,7 @@ mod tests {
             value["meta"]["stats"]["pulses_manual"] = serde_json::json!(1);
             value["run"]["charge_ticks"] = serde_json::json!(0);
             value["run"]["echo"] = serde_json::json!("0");
-            value["run"]["generators"] = serde_json::json!([1, 0, 0, 0]);
+            value["run"]["generators"] = serde_json::json!([1, 0, 0, 0, 0, 0]);
             value["run"]["upgrades"] = serde_json::json!(["impedance_match"]);
             value["run"]["carrier_band"] = serde_json::json!(0);
             value["run"]["peak_echo"] = serde_json::json!("5000000");

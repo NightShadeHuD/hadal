@@ -8,11 +8,11 @@ expression: "draw(80, 24, &ui)"
 |  TUTORIAL 01/12 - FIRST SIGNAL                        TARGET PULSE  [S] SKIP |
 |  Press SPACE. The capacitor is full: one pulse pays at least 10 Echo.        |
 |WHY Echo is the only run currency. A pulse pays 10 s of production,           |
-|    minimum 10; generators add Echo every second.                             |
 |[READY] SPACE pulse the capacitor                                             |
+|                                                                              |
 |               .....              | ECHO #.. ..# #.#M                         |
 |             .. .#..=.            |      ..# #.. # #                          |
-|           .. ##.=.== ..          | RATE +24.0M/s                             |
+|           .. ##.=.== ..          | RATE +3.01B/s                             |
 |           #.#.#=#=##=.=          | > PULSE ######## 100%  READY              |
 |^CARRIER 03                       | PWR     0% SHORT  ::::::::::::::::::::::  |
 |##########============############| NEXT    1.00B  ########::  83%            |

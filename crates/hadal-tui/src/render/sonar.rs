@@ -154,8 +154,8 @@ fn layout_full(
     let (top_h, _, _) = top_metrics(screen_w, false);
     let body = Layout::vertical([
         Constraint::Length(top_h),
-        Constraint::Length(5), // generator header + 4 rows
-        Constraint::Min(0),    // signal chain
+        Constraint::Length(5),
+        Constraint::Min(0), // signal chain (header + rows)
     ])
     .areas::<3>(rows[0]);
 
@@ -617,7 +617,7 @@ fn render_generator_header(frame: &mut Frame, area: Rect, p: &Palette) {
 fn render_generators(frame: &mut Frame, area: Rect, ui: &UiState<'_>, hits: &mut HitMap) {
     let rows = Layout::vertical([Constraint::Length(1); 4]).areas::<4>(area);
     let show_requirement = area.width >= 60;
-    for (index, id) in GeneratorId::ALL.iter().enumerate() {
+    for (index, id) in GeneratorId::ALL.iter().enumerate().take(4) {
         render_generator(frame, rows[index], *id, ui, show_requirement, hits);
     }
 }

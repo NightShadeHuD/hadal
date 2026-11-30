@@ -8,8 +8,8 @@ expression: "draw(80, 24, &ui)"
 │  TUTORIAL 01/12 · FIRST SIGNAL                    TARGET SONAR TAB  [S] SKIP │
 │  Press SPACE. The capacitor is full: one pulse pays at least 10 Echo.        │
 │WHY Echo is the only run currency. A pulse pays 10 s of production,           │
-│    minimum 10; generators add Echo every second.                             │
 │[READY] SPACE pulse the capacitor                                             │
+│                                                                              │
 │  MOUSE                ON                                                     │
 │  COLOR DEPTH          auto                                                   │
 │  TERMINAL BELL        OFF                                                    │
@@ -18,7 +18,7 @@ expression: "draw(80, 24, &ui)"
 │  AUTO-BUY Drifter     ON                                                     │
 │  AUTO-BUY Sonar Mast  ON                                                     │
 │  AUTO-BUY Tidal Core  ON                                                     │
-│> TUTORIAL             STEP 1/12                                              │
+│> AUTO-BUY Interferometer ON                                                  │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │SAVE PATH  data/save.json                                                     │
 │STATUS     NOT SAVED YET                                                      │

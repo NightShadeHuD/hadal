@@ -17,8 +17,8 @@ expression: "draw(80, 24, &ui)"
 │  AUTO-BUY Drifter     ON                                                     │
 │  AUTO-BUY Sonar Mast  ON                                                     │
 │  AUTO-BUY Tidal Core  ON                                                     │
-│  TUTORIAL             UNAVAILABLE                                            │
-│HULLS: auto-pulse · chain automator · governor OFF                            │
+│  AUTO-BUY Interferometer ON                                                  │
+│  AUTO-BUY Horizon Array ON                                                   │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │SAVE PATH  data/save.json                                                     │
 │STATUS     SAVED 12s ago                                                      │
