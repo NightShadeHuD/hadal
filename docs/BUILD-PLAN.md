@@ -243,6 +243,7 @@ M1-J4 (power) must complete before M1-J3 (upgrades/listeners) because J3's Signa
 - New `ListenerId` variants: `Interferometer`, `HorizonArray`.
 - New `UpgradeEffect` variants: `SolarWingSupply×2` (doubles Solar Wing supply contribution), `AllPower×2` (doubles total power output). These are consumed by J4's power engine.
 - Add `meta.reach_best_sector: u32` (default 0) — tracks the best sector reached across all runs. Used by Interferometer/Horizon Array unlock conditions. M3-J1 keeps/uses this field but no longer adds it (moved here to M1-J3).
+- **Zero-Point Tap unlock:** when Interferometer is unlocked (reach_best_sector ≥ 15), set `MetaState.power_unlocked[3] = true` so Zero-Point Tap becomes available as a power source. J4 owns the `power_unlocked` array slot and the power source definition; J3 wires the unlock trigger.
 
 **Files touched:**
 - `crates/hadal-core/src/content/ids.rs` — add `LoadShedding`, `TorusCoupling`, `BaselineTuning`, `HorizonLock` as UpgradeId variants; add `Interferometer`, `HorizonArray` as ListenerId variants
@@ -261,6 +262,7 @@ M1-J4 (power) must complete before M1-J3 (upgrades/listeners) because J3's Signa
 - `UpgradeEffect::SolarWingSupply×2` doubles Solar Wing supply contribution
 - `UpgradeEffect::AllPower×2` doubles total power output
 - `meta.reach_best_sector` tracks best sector (default 0); listener unlocks use this record, not carrier bands
+- **Zero-Point Tap unlock test:** when Interferometer is unlocked (reach_best_sector ≥ 15), `power_unlocked[3]` is set to `true` and Zero-Point Tap becomes available; when Interferometer is not unlocked, it remains locked
 - **Six-listener guttering test:** verify that when all six v3 listeners (Dish, Relay Buoy, Phased Array, Deep-Field Antenna, Interferometer, Horizon Array) are owned, power draw is computed correctly and fraction display is accurate
 **Reviewer:** one fresh reviewer, never the author, gets only the diff, this job's acceptance, the test output and the GAME-DESIGN.md sections listed above; the job is done only when it answers PASS.
 
@@ -273,7 +275,7 @@ M1-J4 (power) must complete before M1-J3 (upgrades/listeners) because J3's Signa
   - **Solar Wing** (`t`): cost 15, ratio 1.17, +3 kW. Unlocks when draw reaches ≥90% of supply (first draw).
   - **Fuel Cell** (`T`): cost 3,000, ratio 1.20, +40 kW. Unlocks at 3 Relay Buoys.
   - **Fusion Torus** (`B`): cost 1,500,000, ratio 1.22, +600 kW. Unlocks at 3 Phased Arrays.
-  - **Zero-Point Tap** (`P`): cost 2e8, ratio 1.24, +8,000 kW. Unlocks when Interferometer is unlocked.
+  - **Zero-Point Tap** (`P`): cost 2e8, ratio 1.24, +8,000 kW.
 - **PowerSourceId** enum and definitions in `ids.rs` and `tables.rs`. Each source has: id, cost, ratio, base_kw, unlock condition.
 - **Power supply system:** BEACON reserve (10 kW baseline). Each owned power source adds its fixed `base_kw` to supply (Solar Wing +3, Fuel Cell +40, Fusion Torus +600, Zero-Point Tap +8,000). Cost is `base × ratio^owned` when buying; supply grows by adding base_kw per owned unit.
 - **Listener draw:** each listener draws power; if draw > supply, listeners run at `supply ÷ draw` fraction.
@@ -301,7 +303,6 @@ M1-J4 (power) must complete before M1-J3 (upgrades/listeners) because J3's Signa
 - **Solar Wing:** unlocks when draw ≥90% of supply
 - **Fuel Cell:** unlocks at 3 Relay Buoys
 - **Fusion Torus:** unlocks at 3 Phased Arrays
-- **Zero-Point Tap:** unlocks when Interferometer is unlocked
 - All four power sources have correct cost, ratio, and base_kw values
 - Golden: `golden::beacon_power_80x24` at step 0 (fresh save with power rows visible, not `sonar_graphical_80x24`)
 **Reviewer:** one fresh reviewer, never the author, gets only the diff, this job's acceptance, the test output and the GAME-DESIGN.md sections listed above; the job is done only when it answers PASS.
