@@ -266,7 +266,7 @@ M1-J4 (power) must complete before M1-J3 (upgrades/listeners) because J3's Signa
 - **Six-listener guttering test:** verify that when all six v3 listeners (Dish, Relay Buoy, Phased Array, Deep-Field Antenna, Interferometer, Horizon Array) are owned, power draw is computed correctly and fraction display is accurate
 **Reviewer:** one fresh reviewer, never the author, gets only the diff, this job's acceptance, the test output and the GAME-DESIGN.md sections listed above; the job is done only when it answers PASS.
 
-**Must not touch:** power source definitions/unlocks (J4); carrier/Reach/jump beyond defaults/placeholders.
+**Must not touch:** power source definitions (J4); the Zero-Point Tap unlock wiring is J3. No carrier/Reach/jump beyond defaults/placeholders.
 
 #### M1-J4: Power sources, supply/draw/fraction, PowerSourceId, and unlock conditions
 
