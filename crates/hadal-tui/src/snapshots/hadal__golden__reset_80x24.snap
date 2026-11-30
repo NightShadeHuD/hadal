@@ -3,7 +3,7 @@ source: crates/hadal-tui/src/golden.rs
 expression: "draw(80, 24, &ui)"
 ---
 ┌ HADAL ── SYSTEM ─────────────────────────────────────── v0.3.0  ── RELAY K-9 ┐
-│ 1 SONAR   2 DESCENT   3 ARCHIVE  [4 SYSTEM]                                  │
+│ 1 SONAR   2 DESCENT   3 ARCHIVE  [4 SYSTEM]  5 BEACON                        │
 │MISSION The Carrier is counting. Every Descent nears its source.              │
 │SETTINGS                                                                      │
 │  THEME                abyss                                                  │

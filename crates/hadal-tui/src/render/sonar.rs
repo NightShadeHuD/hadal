@@ -273,18 +273,20 @@ fn render_right(
             Constraint::Length(3), // echo
             Constraint::Length(1), // rate
             Constraint::Length(1), // pulse
+            Constraint::Length(1), // power
             Constraint::Length(1), // NEXT
             Constraint::Length(1), // peak + fathom
         ])
-        .areas::<5>(area);
+        .areas::<6>(area);
         big::render(frame, rows[0], ui, 3);
         render_rate(frame, rows[1], ui);
         render_capacitor(frame, rows[2], ui, g);
-        render_next(frame, rows[3], ui, g);
-        render_peak_fathom(frame, rows[4], ui);
+        render_power(frame, rows[3], ui, g);
+        render_next(frame, rows[4], ui, g);
+        render_peak_fathom(frame, rows[5], ui);
         RightHits {
             pulse: rows[2],
-            peak: rows[4],
+            peak: rows[5],
         }
     } else if screen_w < 140 {
         let rows = Layout::vertical([
@@ -292,17 +294,19 @@ fn render_right(
             Constraint::Length(1), // rate
             Constraint::Length(1), // spark
             Constraint::Length(1), // pulse
+            Constraint::Length(1), // power
             Constraint::Length(4), // stats
         ])
-        .areas::<5>(area);
+        .areas::<6>(area);
         big::render(frame, rows[0], ui, 5);
         render_rate(frame, rows[1], ui);
         spark::render(frame, rows[2], ui);
         render_capacitor(frame, rows[3], ui, g);
-        render_stats(frame, rows[4], ui, g, false);
+        render_power(frame, rows[4], ui, g);
+        render_stats(frame, rows[5], ui, g, false);
         RightHits {
             pulse: rows[3],
-            peak: Rect::new(rows[4].x, rows[4].y, rows[4].width, 1),
+            peak: Rect::new(rows[5].x, rows[5].y, rows[5].width, 1),
         }
     } else {
         let rows = Layout::vertical([
@@ -310,20 +314,22 @@ fn render_right(
             Constraint::Length(1), // rate
             Constraint::Length(1), // spark
             Constraint::Length(1), // pulse
+            Constraint::Length(1), // power
             Constraint::Length(5), // stats
             Constraint::Length(4), // breakdown
             Constraint::Length(1), // spacer
         ])
-        .areas::<7>(area);
+        .areas::<8>(area);
         big::render(frame, rows[0], ui, 5);
         render_rate(frame, rows[1], ui);
         spark::render(frame, rows[2], ui);
         render_capacitor(frame, rows[3], ui, g);
-        render_stats(frame, rows[4], ui, g, true);
-        render_breakdown(frame, rows[5], ui);
+        render_power(frame, rows[4], ui, g);
+        render_stats(frame, rows[5], ui, g, true);
+        render_breakdown(frame, rows[6], ui);
         RightHits {
             pulse: rows[3],
-            peak: Rect::new(rows[4].x, rows[4].y, rows[4].width, 1),
+            peak: Rect::new(rows[5].x, rows[5].y, rows[5].width, rows[5].height),
         }
     }
 }
@@ -544,6 +550,46 @@ fn render_capacitor(frame: &mut Frame, area: Rect, ui: &UiState<'_>, g: &Glyphs)
         spans.push(Span::styled(format!("  CHARGING {remaining}s"), amber(p)));
     }
     frame.render_widget(Paragraph::new(Line::from(spans)), area);
+}
+
+fn render_power(frame: &mut Frame, area: Rect, ui: &UiState<'_>, g: &Glyphs) {
+    let p = ui.palette;
+    let supply = ui.view.power_supply_kw();
+    let draw = ui.view.power_draw_kw();
+    let fraction = ui.view.power_fraction();
+    let pct = (fraction * 100.0).floor() as u32;
+    let label = if pct >= 100 {
+        "PWR     100%".to_owned()
+    } else {
+        format!("PWR     {pct}% SHORT")
+    };
+    let width = (area.width.saturating_sub(20) as usize).clamp(4, 24);
+    let bar_style = if fraction >= 1.0 { accent(p) } else { text(p) };
+    let bar = bar(fraction, width, g);
+    frame.render_widget(
+        Paragraph::new(Line::from(vec![
+            Span::styled(label, dim(p)),
+            Span::styled(format!("  {bar}"), bar_style),
+            Span::styled(
+                format!("  {} / {} kW", fmt_u32(supply as u64), fmt_u32(draw as u64)),
+                text(p),
+            ),
+        ])),
+        area,
+    );
+}
+
+fn fmt_u32(v: u64) -> String {
+    let s = v.to_string();
+    let mut out = String::new();
+    let len = s.len();
+    for (i, c) in s.chars().enumerate() {
+        if i > 0 && (len - i).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    out
 }
 
 // ---------------------------------------------------------------------

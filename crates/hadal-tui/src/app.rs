@@ -170,6 +170,7 @@ enum ScreenKind {
     Descent,
     Archive,
     System,
+    Beacon,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -636,6 +637,7 @@ impl Session {
             ScreenKind::Descent => Screen::Descent,
             ScreenKind::Archive => Screen::Archive,
             ScreenKind::System => Screen::System,
+            ScreenKind::Beacon => Screen::Beacon,
         }
     }
 
@@ -722,6 +724,7 @@ impl Session {
             Command::OpenDescent => self.switch_tab(Tab::Descent),
             Command::OpenArchive => self.switch_tab(Tab::Archive),
             Command::OpenSystem => self.switch_tab(Tab::System),
+            Command::OpenBeacon => self.switch_tab(Tab::Beacon),
             Command::NextTab => self.cycle_tab(1),
             Command::PrevTab => self.cycle_tab(-1),
             Command::DescentConfirm => {
@@ -740,7 +743,10 @@ impl Session {
                     self.record_tutorial_ui(TutorialUiEvent::ManualClosed);
                 } else if self.edit.is_some() {
                     self.edit = None;
-                } else if matches!(self.current, ScreenKind::Archive | ScreenKind::System) {
+                } else if matches!(
+                    self.current,
+                    ScreenKind::Archive | ScreenKind::System | ScreenKind::Beacon
+                ) {
                     self.current = ScreenKind::Sonar;
                 } else if self.focus != Focus::None {
                     self.focus = Focus::None;
@@ -1004,6 +1010,10 @@ impl Session {
                 self.current = ScreenKind::System;
                 self.focus = Focus::System(0);
             }
+            Tab::Beacon => {
+                self.current = ScreenKind::Beacon;
+                self.focus = Focus::None;
+            }
         }
         self.confirm_descent = false;
         self.notice = None;
@@ -1019,6 +1029,7 @@ impl Session {
             ScreenKind::Descent,
             ScreenKind::Archive,
             ScreenKind::System,
+            ScreenKind::Beacon,
         ];
         let index = order
             .iter()
@@ -1030,6 +1041,7 @@ impl Session {
             ScreenKind::Descent => Tab::Descent,
             ScreenKind::Archive => Tab::Archive,
             ScreenKind::System => Tab::System,
+            ScreenKind::Beacon => Tab::Beacon,
         };
         self.switch_tab(tab);
     }

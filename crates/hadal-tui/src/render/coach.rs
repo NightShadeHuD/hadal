@@ -70,6 +70,7 @@ fn tab_label(tab: Tab) -> &'static str {
         Tab::Descent => "DESCENT",
         Tab::Archive => "ARCHIVE",
         Tab::System => "SYSTEM",
+        Tab::Beacon => "BEACON",
     }
 }
 

@@ -3,7 +3,7 @@ source: crates/hadal-tui/src/golden.rs
 expression: "draw(100, 30, &ui)"
 ---
 ┌ HADAL ── RELAY K-9 ───────────────────────────────────────────────── DEPTH 9,412 m ── CARRIER 03 ┐
-│[1 SONAR]  2 DESCENT   3 ARCHIVE   4 SYSTEM                                                       │
+│[1 SONAR]  2 DESCENT   3 ARCHIVE   4 SYSTEM   5 BEACON                                            │
 │MISSION The Carrier is counting. Every Descent nears its source.                                  │
 │DEMO // NOTHING IS SAVED   late game: 12 descents, 14 hulls, automation is on                     │
 │ the station plays itself; keys are additive   ? manual   1-4 screens                             │
@@ -11,10 +11,10 @@ expression: "draw(100, 30, &ui)"
 │                ▄▄▀▀▀   █   ▀▀▀▄▄               │      █     █ █ █                                │
 │             ▄▄▀        █     ▄▄ ▀▄▄            │      ███ ███ █ █                                │
 │            █▀▄      ▄▄▄█▄▄▄  ▀▀  ▄▀█           │        █ █   █ █                                │
-│          ▄▀   ▀▄ ▄▀▀   █   ▀▀▄ ▄▀   ▀▄         │      ███ ███ ███                                │
-│         ▄▀     ▄▀▄▄▄   █     ▄▀▄▄    ▀▄        │ RATE +24.0M/s                                   │
-│         █     █   ▀▀▄▀▀█▀▀▄▄▀▄████▄   █        │ HIST .......................................... │
-│        █     █    ▄▀▀▄ █ ▄█████████    █       │ PULSE   ██████████████ 100%  READY              │
+│          ▄▀   ▀▄ ▄▀▀   █   ▀▀▄ ▄▀   ▀▄         │ RATE +24.0M/s                                   │
+│         ▄▀     ▄▀▄▄▄   █     ▄▀▄▄    ▀▄        │ HIST .......................................... │
+│         █     █   ▀▀▄▀▀█▀▀▄▄▀▄████▄   █        │ PULSE   ██████████████ 100%  READY              │
+│        █     █    ▄▀▀▄ █ ▄█████████    █       │ PWR     0% SHORT  ░░░░░░░░░░░░░░░░░░░░░░░░  10 /│
 │        █▄▄▄▄▄█▄▄▄▄█▄▄▄▀█▀████▀▀▀▀▀▀▄▄▄▄▀       │ PEAK         910M                               │
 │▲CARRIER 03                                     │ FATHOM       140                                │
 │██████████▀▀▀▀▀▀▀▀▀▀▀▀████████████████████▀▀▀▀▀▀│ NEXT    1.00B  ████████░░  83%                  │

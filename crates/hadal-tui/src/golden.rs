@@ -1031,8 +1031,8 @@ fn resize_storm_renders_every_screen_safely() {
                 );
                 assert_eq!(
                     hits.tabs.len(),
-                    4,
-                    "expected four tabs at {width}x{height} {screen:?}"
+                    5,
+                    "expected five tabs at {width}x{height} {screen:?}"
                 );
             }
         }
@@ -1818,4 +1818,11 @@ fn refund_card_80x24() {
     ui.refund_card =
         Some("Beacon Nine has been refitted. Your Charts were kept and hulls refunded.");
     insta::assert_snapshot!("refund_card_80x24", draw(80, 24, &ui));
+}
+
+#[test]
+fn beacon_power_80x24() {
+    let fixture = Fixture::new(Engine::new());
+    let ui = fixture.ui(Screen::Beacon, false);
+    insta::assert_snapshot!("beacon_power_80x24", draw(80, 24, &ui));
 }

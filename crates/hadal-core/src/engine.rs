@@ -6,7 +6,7 @@ use std::fmt::Write as _;
 use sha2::{Digest, Sha256};
 use thiserror::Error;
 
-use crate::content::ids::{AchievementId, GeneratorId, HullId, LogId, UpgradeId};
+use crate::content::ids::{AchievementId, GeneratorId, HullId, LogId, PowerSourceId, UpgradeId};
 use crate::content::tables::{self, UpgradeEffect};
 use crate::content::tutorial::{COMPLETED_STEP, STEPS, TutorialStep, TutorialStepId};
 use crate::decimal::Decimal;
@@ -57,6 +57,11 @@ pub enum Action {
     SetAutoDescendTarget {
         /// Target Fathom gain.
         fathoms: u32,
+    },
+    /// Buy one unit of a power source.
+    BuyPowerSource {
+        /// Power source to buy.
+        id: PowerSourceId,
     },
     /// Perform a Descent if available.
     Descend,
@@ -138,6 +143,13 @@ pub enum Event {
     AchievementUnlocked(AchievementId),
     /// A log entry was recorded.
     LogRecorded(LogId),
+    /// A power source was purchased.
+    PurchasedPowerSource {
+        /// Power source bought.
+        id: PowerSourceId,
+        /// Echo spent.
+        cost: Decimal,
+    },
 }
 
 /// UI interactions the tutorial observes.
@@ -286,6 +298,8 @@ impl Engine {
         state.run.carrier_band = 2;
         state.run.carrier_ticks = 300;
         state.run.run_ticks = 42_000;
+        state.run.power_sources = [0; 4];
+        state.meta.power_unlocked = [false; 4];
 
         Self {
             state,
@@ -310,6 +324,7 @@ impl Engine {
             Action::BuyHull(id) => self.do_buy_hull(id),
             Action::SetAutoBuy { id, enabled } => self.do_set_auto_buy(id, enabled),
             Action::SetAutoDescendTarget { fathoms } => self.do_set_auto_descend_target(fathoms),
+            Action::BuyPowerSource { id } => self.do_buy_power_source(id),
             Action::Descend => self.do_descend(),
         };
         if result.is_ok() {
@@ -487,6 +502,9 @@ impl Engine {
             self.state.run.charge_ticks = 0;
         }
 
+        // 6.5. Power source unlock checks (once-per-tick, idempotent).
+        self.check_power_unlocks();
+
         // 7. Peak tracking.
         if self.state.run.echo > self.state.run.peak_echo {
             self.state.run.peak_echo = self.state.run.echo;
@@ -619,6 +637,55 @@ impl Engine {
         self.push_event(Event::PurchasedGenerator { id, count, cost });
         self.refresh_achievements_and_logs();
         Ok(())
+    }
+
+    /// Buys one unit of a power source.
+    fn do_buy_power_source(&mut self, id: PowerSourceId) -> Result<(), ActionError> {
+        if !self.state.meta.power_unlocked[id.index()] {
+            return Err(ActionError::Locked);
+        }
+        let owned = self.state.run.power_sources[id.index()];
+        let def = tables::power_source_def(id);
+        let cost = dec_f64(def.base_cost).mul(dec_f64(def.cost_ratio).powi(owned));
+        if cost > self.state.run.echo {
+            return Err(ActionError::InsufficientFunds);
+        }
+        self.state.run.echo = self.state.run.echo.sub(cost);
+        self.state.run.power_sources[id.index()] = owned.saturating_add(1);
+        self.state.meta.stats.purchases = self.state.meta.stats.purchases.saturating_add(1);
+        self.dirty = true;
+        self.push_event(Event::PurchasedPowerSource { id, cost });
+        self.refresh_achievements_and_logs();
+        Ok(())
+    }
+
+    /// Check power source unlock conditions; set meta flags once when met.
+    fn check_power_unlocks(&mut self) {
+        let view = StateView { state: &self.state };
+        let draw = view.power_draw_kw();
+        let supply = view.power_supply_kw();
+
+        // Solar Wing: unlocks when draw ≥90% of supply.
+        if !self.state.meta.power_unlocked[PowerSourceId::SolarWing.index()] && draw >= 0.9 * supply
+        {
+            self.state.meta.power_unlocked[PowerSourceId::SolarWing.index()] = true;
+        }
+
+        // Fuel Cell: unlocks when 3 Drifters owned.
+        if !self.state.meta.power_unlocked[PowerSourceId::FuelCell.index()]
+            && self.state.run.generators[GeneratorId::Drifter.index()] >= 3
+        {
+            self.state.meta.power_unlocked[PowerSourceId::FuelCell.index()] = true;
+        }
+
+        // Fusion Torus: unlocks when 3 Sonar Masts owned.
+        if !self.state.meta.power_unlocked[PowerSourceId::FusionTorus.index()]
+            && self.state.run.generators[GeneratorId::SonarMast.index()] >= 3
+        {
+            self.state.meta.power_unlocked[PowerSourceId::FusionTorus.index()] = true;
+        }
+
+        // Zero Point Tap: no unlock in J4 (remains locked).
     }
 
     /// Buys generator units without emitting an event.
@@ -2229,7 +2296,7 @@ mod tests {
         );
         assert_eq!(
             a.state_hash(),
-            "7b1c2777871eee457dfbfccd64016ff01cb983dbc87317e321c33938a2908a66"
+            "4dad631e17511ab037d08ada2ec8b616c10bc569a160643174fb40e9a2b22302"
         );
     }
 
@@ -2242,7 +2309,7 @@ mod tests {
         assert_eq!(a.state_hash(), b.state_hash());
         assert_eq!(
             a.state_hash(),
-            "80d9472d3891ce837400a6da259cef0313666ca38fb9011c57bb587710b7b74f"
+            "a992c0e0a87d202558ab55e73973868e05e339782c906a606710838a401415e0"
         );
     }
 

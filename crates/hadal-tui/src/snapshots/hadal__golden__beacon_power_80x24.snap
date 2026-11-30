@@ -1,0 +1,28 @@
+---
+source: crates/hadal-tui/src/golden.rs
+expression: "draw(80, 24, &ui)"
+---
+┌ BEACON ── POWER SOURCES───────────────────────────────SUPPLY 10 kW  DRAW 0 kW┐
+│  POWER: 100%                                                                 │
+│SOURCE          OWN         COST     SUPPLY   STATUS                          │
+│Solar Wing        0            —         — kW   LOCKED                        │
+│Fuel Cell         0            —         — kW   LOCKED                        │
+│Fusion Torus      0            —         — kW   LOCKED                        │
+│Zero-Point Tap      0            —         — kW   LOCKED                      │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘

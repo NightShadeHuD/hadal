@@ -22,6 +22,8 @@ pub enum Tab {
     Archive,
     /// SYSTEM.
     System,
+    /// BEACON (power sources).
+    Beacon,
 }
 
 /// Clickable regions produced by the last render.
@@ -114,6 +116,7 @@ pub fn command_for_click(
             Tab::Descent => Command::OpenDescent,
             Tab::Archive => Command::OpenArchive,
             Tab::System => Command::OpenSystem,
+            Tab::Beacon => Command::OpenBeacon,
         });
     }
     if let Some(id) = hit.generator_at(column, row) {

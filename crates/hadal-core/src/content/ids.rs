@@ -162,6 +162,16 @@ id_enum! {
 }
 
 id_enum! {
+    /// Power sources that augment supply.
+    PowerSourceId {
+        SolarWing => "solar_wing",
+        FuelCell => "fuel_cell",
+        FusionTorus => "fusion_torus",
+        ZeroPointTap => "zero_point_tap",
+    }
+}
+
+id_enum! {
     /// Carrier bands 0..=5.
     CarrierBand {
         Zero => "0",
@@ -259,6 +269,14 @@ mod tests {
         assert_eq!(CarrierBand::from_u8(3), Some(CarrierBand::Three));
         assert_eq!(CarrierBand::from_u8(6), None);
         assert_eq!(CarrierBand::Five.as_u8(), 5);
+    }
+
+    #[test]
+    fn test_power_source_ids() {
+        check_id_enum(PowerSourceId::ALL);
+        assert_eq!(PowerSourceId::ALL.len(), 4);
+        assert_eq!(PowerSourceId::SolarWing.index(), 0);
+        assert_eq!(PowerSourceId::ZeroPointTap.as_str(), "zero_point_tap");
     }
 
     #[test]

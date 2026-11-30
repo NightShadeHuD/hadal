@@ -1,6 +1,6 @@
 //! Read-only views for the presentation layer and simulator.
 
-use crate::content::ids::{AchievementId, GeneratorId, HullId, LogId, UpgradeId};
+use crate::content::ids::{AchievementId, GeneratorId, HullId, LogId, PowerSourceId, UpgradeId};
 use crate::content::tables;
 use crate::decimal::Decimal;
 use crate::engine::{
@@ -137,6 +137,79 @@ impl StateView<'_> {
             return Decimal::ZERO;
         }
         gain.div(cost).unwrap_or(Decimal::ZERO)
+    }
+
+    // -------------------------------------------------------------
+    // Power sources
+    // -------------------------------------------------------------
+
+    /// Reserve power in kW (10 kW baseline).
+    pub const POWER_RESERVE_KW: f64 = 10.0;
+
+    /// Total power supply in kW: reserve + Σ(base_kw × owned) per source.
+    pub fn power_supply_kw(&self) -> f64 {
+        let mut supply = Self::POWER_RESERVE_KW;
+        for &id in PowerSourceId::ALL {
+            let owned = self.power_source_owned(id);
+            if owned == 0 {
+                continue;
+            }
+            let def = tables::power_source_def(id);
+            supply += def.base_kw * owned as f64;
+        }
+        supply
+    }
+
+    /// Total listener draw in kW.
+    pub fn power_draw_kw(&self) -> f64 {
+        // Hydrophone: 1 kW, Drifter: 4 kW, SonarMast: 20 kW, TidalCore: 120 kW
+        let draws: [f64; 4] = [1.0, 4.0, 20.0, 120.0];
+        let mut draw = 0.0;
+        for (i, id) in GeneratorId::ALL.iter().enumerate() {
+            let owned = self.generator_owned(*id);
+            if owned == 0 {
+                continue;
+            }
+            draw += draws[i] * owned as f64;
+        }
+        draw
+    }
+
+    /// Power fraction: supply ÷ draw when draw > supply, else 1.0.
+    pub fn power_fraction(&self) -> f64 {
+        let supply = self.power_supply_kw();
+        let draw = self.power_draw_kw();
+        if draw <= supply || draw == 0.0 {
+            1.0
+        } else {
+            supply / draw
+        }
+    }
+
+    /// Whether a power source is unlocked for purchase (meta flag).
+    pub fn power_source_unlocked(&self, id: PowerSourceId) -> bool {
+        self.state.meta.power_unlocked[id.index()]
+    }
+
+    /// Owned count of a power source.
+    pub fn power_source_owned(&self, id: PowerSourceId) -> u32 {
+        self.state.run.power_sources[id.index()]
+    }
+
+    /// Cost of purchasing one unit of a power source: base × ratio^owned.
+    pub fn power_source_cost(&self, id: PowerSourceId) -> Decimal {
+        let def = tables::power_source_def(id);
+        dec_f64(def.base_cost).mul(dec_f64(def.cost_ratio).powi(self.power_source_owned(id)))
+    }
+
+    /// Whether one unit of a power source is affordable.
+    pub fn power_source_affordable(&self, id: PowerSourceId) -> bool {
+        self.power_source_unlocked(id) && self.power_source_cost(id) <= self.state.run.echo
+    }
+
+    /// Whether a power source can be bought (unlocked and affordable).
+    pub fn power_source_can_buy(&self, id: PowerSourceId) -> bool {
+        self.power_source_unlocked(id) && self.power_source_affordable(id)
     }
 
     // -------------------------------------------------------------

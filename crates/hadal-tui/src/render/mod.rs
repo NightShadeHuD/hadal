@@ -1,6 +1,7 @@
 //! Rendering dispatch, shared visual vocabulary, overlays, and too-small screen.
 
 pub mod archive;
+pub mod beacon;
 pub mod big;
 pub mod canvas;
 pub mod coach;
@@ -60,6 +61,8 @@ pub enum Screen {
     Archive,
     /// The SYSTEM screen.
     System,
+    /// The BEACON power sources panel.
+    Beacon,
     /// The 900 ms dive transition, expressed in per-mille progress.
     Dive {
         /// Depth before the Descent.
@@ -79,6 +82,7 @@ impl Screen {
             Screen::Descent => Some(Tab::Descent),
             Screen::Archive => Some(Tab::Archive),
             Screen::System => Some(Tab::System),
+            Screen::Beacon => Some(Tab::Beacon),
         }
     }
 }
@@ -338,6 +342,7 @@ pub fn render(frame: &mut Frame, ui: &UiState<'_>) -> HitMap {
         Screen::Descent => descent::render(frame, ui),
         Screen::Archive => archive::render(frame, ui),
         Screen::System => system::render(frame, ui),
+        Screen::Beacon => beacon::render(frame, ui),
         Screen::Dive {
             from_m,
             to_m,
@@ -445,11 +450,12 @@ pub fn render_tabs(
     tutorial: Option<Tab>,
     ascii: bool,
 ) -> Vec<(Rect, Tab)> {
-    const TABS: [(Tab, &str); 4] = [
+    const TABS: [(Tab, &str); 5] = [
         (Tab::Sonar, "1 SONAR"),
         (Tab::Descent, "2 DESCENT"),
         (Tab::Archive, "3 ARCHIVE"),
         (Tab::System, "4 SYSTEM"),
+        (Tab::Beacon, "5 BEACON"),
     ];
     let mut hits = Vec::with_capacity(TABS.len());
     let mut x = area.x;

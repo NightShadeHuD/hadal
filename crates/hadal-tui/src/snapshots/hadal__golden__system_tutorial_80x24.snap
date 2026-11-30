@@ -3,7 +3,7 @@ source: crates/hadal-tui/src/golden.rs
 expression: "draw(80, 24, &ui)"
 ---
 ┌ HADAL ── SYSTEM ─────────────────────────────────────── v0.3.0  ── RELAY K-9 ┐
-│▶  1 SONAR   2 DESCENT   3 ARCHIVE  [4 SYSTEM]                                │
+│▶  1 SONAR   2 DESCENT   3 ARCHIVE  [4 SYSTEM]  5 BEACON                      │
 │MISSION Wake K-9: pulse, build the array, reach 1M Peak, and descend.         │
 │  TUTORIAL 01/12 · FIRST SIGNAL                    TARGET SONAR TAB  [S] SKIP │
 │  Press SPACE. The capacitor is full: one pulse pays at least 10 Echo.        │

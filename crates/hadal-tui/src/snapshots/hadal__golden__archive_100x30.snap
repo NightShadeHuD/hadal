@@ -3,7 +3,7 @@ source: crates/hadal-tui/src/golden.rs
 expression: "draw(100, 30, &ui)"
 ---
 ┌ HADAL ── ARCHIVE ─────────────────────────────────────────────────────────── LOGS 8/8 ── ACH 9/10┐
-│ 1 SONAR   2 DESCENT  [3 ARCHIVE]  4 SYSTEM                                                       │
+│ 1 SONAR   2 DESCENT  [3 ARCHIVE]  4 SYSTEM   5 BEACON                                            │
 │MISSION The Carrier is counting. Every Descent nears its source.                                  │
 │  LOGS                                                             │SIGNAL MAP  8/10              │
 │  [01] You wake the console. The trench is already speaking.       │  01 ██────────────────02 ██  │

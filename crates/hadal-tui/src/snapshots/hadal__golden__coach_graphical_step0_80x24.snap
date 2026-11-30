@@ -3,7 +3,7 @@ source: crates/hadal-tui/src/golden.rs
 expression: "draw(80, 24, &ui)"
 ---
 ┌ HADAL ── RELAY K-9 ───────────────────────────── DEPTH 9,412 m ── CARRIER 03 ┐
-│[1 SONAR]  2 DESCENT   3 ARCHIVE   4 SYSTEM                                   │
+│[1 SONAR]  2 DESCENT   3 ARCHIVE   4 SYSTEM   5 BEACON                        │
 │MISSION Wake K-9: pulse, build the array, reach 1M Peak, and descend.         │
 │  TUTORIAL 01/12 · FIRST SIGNAL                        TARGET PULSE  [S] SKIP │
 │  Press SPACE. The capacitor is full: one pulse pays at least 10 Echo.        │
@@ -12,9 +12,9 @@ expression: "draw(80, 24, &ui)"
 │[READY] SPACE pulse the capacitor                                             │
 │               ▄▄▄▄▄              │ ECHO █▀▀ ▀▀█ █▀█M                         │
 │             ▄▀ ▄█▄▄▀▄            │      ▀▀█ █▀▀ █ █                          │
-│           ▄▀ ██▄▀▄▀▀ ▀▄          │      ▀▀▀ ▀▀▀ ▀▀▀                          │
-│           █▄█▄█▀█▀██▀▄▀          │ RATE +24.0M/s                             │
-│▲CARRIER 03                       │ ▶ PULSE ████████ 100%  READY              │
+│           ▄▀ ██▄▀▄▀▀ ▀▄          │ RATE +24.0M/s                             │
+│           █▄█▄█▀█▀██▀▄▀          │ ▶ PULSE ████████ 100%  READY              │
+│▲CARRIER 03                       │ PWR     0% SHORT  ░░░░░░░░░░░░░░░░░░░░░░  │
 │██████████▀▀▀▀▀▀▀▀▀▀▀▀████████████│ NEXT    1.00B  ████████░░  83%            │
 │▀▀▀▀▀▀▀▀▀▀████████████▀▀▀▀▀▀▀▀▀▀▀▀│ PEAK 910M  FATHOM 140                     │
 │      GENERATORS OWNED    COST        OUTPUT STATE                            │

@@ -41,6 +41,8 @@ pub enum Command {
     OpenArchive,
     /// Switch to the SYSTEM screen.
     OpenSystem,
+    /// Switch to the BEACON screen.
+    OpenBeacon,
     /// On DESCENT: open the confirmation; on SONAR: open DESCENT.
     DescentConfirm,
     /// Confirm the pending Descent.
@@ -133,6 +135,7 @@ fn map_normal(key: KeyEvent) -> Option<Command> {
         KeyCode::Char('2') => Some(Command::OpenDescent),
         KeyCode::Char('3') => Some(Command::OpenArchive),
         KeyCode::Char('4') => Some(Command::OpenSystem),
+        KeyCode::Char('5') => Some(Command::OpenBeacon),
         KeyCode::Char('p') => Some(Command::DescentConfirm),
         KeyCode::Char('y') => Some(Command::ConfirmDescent),
         KeyCode::Char('u') => Some(Command::FocusUpgrades),
@@ -546,7 +549,6 @@ mod tests {
             KeyCode::Char('z'),
             KeyCode::Char('x'),
             KeyCode::Char('k'),
-            KeyCode::Char('5'),
             KeyCode::F(1),
             KeyCode::Insert,
         ] {

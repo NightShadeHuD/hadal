@@ -101,6 +101,9 @@ pub struct MetaState {
     /// Set to true after the v2→v3 migration refund card is shown.
     #[serde(default)]
     pub(crate) refund_card_shown: bool,
+    /// One-time unlock flags per power source index; defaults false.
+    #[serde(default)]
+    pub(crate) power_unlocked: [bool; 4],
 }
 
 /// Per-run state that resets on Descent.
@@ -115,6 +118,8 @@ pub struct RunState {
     pub(crate) carrier_band: u8,
     pub(crate) carrier_ticks: u16,
     pub(crate) run_ticks: u64,
+    /// Owned count per power source index; resets on Descent.
+    pub(crate) power_sources: [u32; 4],
 }
 
 impl RunState {
@@ -129,6 +134,7 @@ impl RunState {
             carrier_band: 0,
             carrier_ticks: 0,
             run_ticks: 0,
+            power_sources: [0; 4],
         }
     }
 }
@@ -160,6 +166,7 @@ impl GameState {
                 tutorial: TutorialState::new(),
                 stats: Stats::default(),
                 refund_card_shown: false,
+                power_unlocked: [false; 4],
             },
             run: RunState::fresh(),
         }
@@ -191,6 +198,7 @@ mod tests {
         assert!(state.meta.logs.contains(&LogId::Boot));
         assert_eq!(state.meta.stats, Stats::default());
         assert!(!state.meta.refund_card_shown);
+        assert_eq!(state.meta.power_unlocked, [false; 4]);
 
         assert!(state.run.echo.is_zero());
         assert!(state.run.peak_echo.is_zero());
@@ -200,6 +208,7 @@ mod tests {
         assert_eq!(state.run.carrier_band, 0);
         assert_eq!(state.run.carrier_ticks, 0);
         assert_eq!(state.run.run_ticks, 0);
+        assert_eq!(state.run.power_sources, [0; 4]);
     }
 
     #[test]
@@ -211,6 +220,8 @@ mod tests {
         state.run.echo = Decimal::from_u64(1_234_567);
         state.run.upgrades.insert(UpgradeId::ImpedanceMatch);
         state.run.generators = [12, 4, 1, 0];
+        state.run.power_sources = [2, 1, 0, 0];
+        state.meta.power_unlocked = [true, false, true, false];
 
         let json = serde_json::to_string(&state).unwrap();
         let back: GameState = serde_json::from_str(&json).unwrap();

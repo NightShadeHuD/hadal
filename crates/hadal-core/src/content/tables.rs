@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use crate::decimal::Decimal;
 use crate::state::GameState;
 
-use super::ids::{AchievementId, GeneratorId, HullId, LogId, UpgradeId};
+use super::ids::{AchievementId, GeneratorId, HullId, LogId, PowerSourceId, UpgradeId};
 
 // ---------------------------------------------------------------------
 // Global constants
@@ -127,6 +127,56 @@ pub const GENERATORS: [GeneratorDef; 4] = [
 /// Returns the definition for a generator.
 pub fn generator_def(id: GeneratorId) -> &'static GeneratorDef {
     &GENERATORS[id.index()]
+}
+
+// ---------------------------------------------------------------------
+// Power sources
+// ---------------------------------------------------------------------
+
+/// Definition of a power source.
+#[derive(Clone, Copy, Debug)]
+pub struct PowerSourceDef {
+    /// Stable id.
+    pub id: PowerSourceId,
+    /// Base cost at zero owned.
+    pub base_cost: f64,
+    /// Cost ratio per owned unit.
+    pub cost_ratio: f64,
+    /// Fixed kW supply added per owned unit.
+    pub base_kw: f64,
+}
+
+/// The four power sources, in [`PowerSourceId`] order.
+pub const POWER_SOURCES: [PowerSourceDef; 4] = [
+    PowerSourceDef {
+        id: PowerSourceId::SolarWing,
+        base_cost: 15.0,
+        cost_ratio: 1.17,
+        base_kw: 3.0,
+    },
+    PowerSourceDef {
+        id: PowerSourceId::FuelCell,
+        base_cost: 3_000.0,
+        cost_ratio: 1.20,
+        base_kw: 40.0,
+    },
+    PowerSourceDef {
+        id: PowerSourceId::FusionTorus,
+        base_cost: 1_500_000.0,
+        cost_ratio: 1.22,
+        base_kw: 600.0,
+    },
+    PowerSourceDef {
+        id: PowerSourceId::ZeroPointTap,
+        base_cost: 200_000_000.0,
+        cost_ratio: 1.24,
+        base_kw: 8_000.0,
+    },
+];
+
+/// Returns the definition for a power source.
+pub fn power_source_def(id: PowerSourceId) -> &'static PowerSourceDef {
+    &POWER_SOURCES[id.index()]
 }
 
 // ---------------------------------------------------------------------
@@ -761,5 +811,22 @@ mod tests {
             );
         }
         assert!(!crate::content::story::BOOT_LINES.is_empty());
+    }
+
+    #[test]
+    fn test_power_source_table_exact() {
+        let expected: [(&str, f64, f64, f64); 4] = [
+            ("solar_wing", 15.0, 1.17, 3.0),
+            ("fuel_cell", 3_000.0, 1.20, 40.0),
+            ("fusion_torus", 1_500_000.0, 1.22, 600.0),
+            ("zero_point_tap", 200_000_000.0, 1.24, 8_000.0),
+        ];
+        for (i, (name, base, ratio, kw)) in expected.iter().enumerate() {
+            let def = &POWER_SOURCES[i];
+            assert_eq!(def.id.as_str(), *name);
+            assert_eq!(def.base_cost, *base);
+            assert_eq!(def.cost_ratio, *ratio);
+            assert_eq!(def.base_kw, *kw);
+        }
     }
 }

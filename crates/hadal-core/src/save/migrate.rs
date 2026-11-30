@@ -148,6 +148,15 @@ fn migrate_2_to_3(mut value: Value) -> Result<Value, String> {
         run.insert("carrier_band".to_owned(), Value::from(0u64));
         run.insert("carrier_ticks".to_owned(), Value::from(0u64));
         run.insert("run_ticks".to_owned(), Value::from(0u64));
+        run.insert(
+            "power_sources".to_owned(),
+            Value::Array(vec![
+                Value::from(0u64),
+                Value::from(0u64),
+                Value::from(0u64),
+                Value::from(0u64),
+            ]),
+        );
     }
 
     let meta = value

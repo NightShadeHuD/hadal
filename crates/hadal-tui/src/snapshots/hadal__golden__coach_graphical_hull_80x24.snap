@@ -3,7 +3,7 @@ source: crates/hadal-tui/src/golden.rs
 expression: "draw(80, 24, &ui)"
 ---
 ┌ HADAL ── DESCENT ────────────────────────────── DEPTH 9,412 m ── DESCENTS 12 ┐
-│ 1 SONAR  ▶ [2 DESCENT]  3 ARCHIVE   4 SYSTEM                                 │
+│ 1 SONAR  ▶ [2 DESCENT]  3 ARCHIVE   4 SYSTEM   5 BEACON                      │
 │MISSION Hulls persist. Descend again and close on the Carrier.                │
 │  TUTORIAL 09/12 · SECOND SIGNAL                 TARGET DESCENT TAB  [S] SKIP │
 │  Reach 1.00M Peak and descend again. Hulls make this run faster.             │
