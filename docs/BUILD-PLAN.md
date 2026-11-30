@@ -155,6 +155,8 @@ Sonar, Descent, Archive, System, Boot, Dive (animation). Tabs: SONAR, DESCENT, A
 
 **Jobs in order:** M1-J1 → M1-J2 → **M1-J4 (power)** → **M1-J3 (upgrades/listeners)** → M1-J5 → M1-J6.
 
+Execution order per tick: J1 schema → J2 tuning removal → J4 power supply/draw → J3 listener production + Signal Chain → J5 tutorial → J6 sim bands.
+
 M1-J4 (power) must complete before M1-J3 (upgrades/listeners) because J3's Signal Chain upgrades (Load Shedding, Torus Coupling) reference power-source multipliers (`UpgradeEffect::SolarWingSupply×2`, `UpgradeEffect::AllPower×2`) and the listener unlock conditions (Interferometer at best sector 15, Horizon Array at best sector 30) depend on power infrastructure being in place. J3 does **not** add power source definitions — those are J4's responsibility.
 
 #### M1-J1: Schema v3, migration, and v0.3.0 refund card
@@ -259,7 +261,7 @@ M1-J4 (power) must complete before M1-J3 (upgrades/listeners) because J3's Signa
 - `UpgradeEffect::SolarWingSupply×2` doubles Solar Wing supply contribution
 - `UpgradeEffect::AllPower×2` doubles total power output
 - `meta.reach_best_sector` tracks best sector (default 0); listener unlocks use this record, not carrier bands
-- **Six-generator guttering test:** verify that when all six generators (Hydrophone, Drifter, SonarMast, TidalCore, Dish, Relay Buoy) are owned, power draw is computed correctly and fraction display is accurate
+- **Six-listener guttering test:** verify that when all six v3 listeners (Dish, Relay Buoy, Phased Array, Deep-Field Antenna, Interferometer, Horizon Array) are owned, power draw is computed correctly and fraction display is accurate
 **Reviewer:** one fresh reviewer, never the author, gets only the diff, this job's acceptance, the test output and the GAME-DESIGN.md sections listed above; the job is done only when it answers PASS.
 
 **Must not touch:** power source definitions/unlocks (J4); carrier/Reach/jump beyond defaults/placeholders.
@@ -271,18 +273,19 @@ M1-J4 (power) must complete before M1-J3 (upgrades/listeners) because J3's Signa
   - **Solar Wing** (`t`): cost 15, ratio 1.17, +3 kW. Unlocks when draw reaches ≥90% of supply (first draw).
   - **Fuel Cell** (`T`): cost 3,000, ratio 1.20, +40 kW. Unlocks at 3 Relay Buoys.
   - **Fusion Torus** (`B`): cost 1,500,000, ratio 1.22, +600 kW. Unlocks at 3 Phased Arrays.
-  - **Zero-Point Tap** (`P`): cost 200,000,000, ratio 1.24, +8,000 kW. Unlocks when Interferometer is unlocked.
+  - **Zero-Point Tap** (`P`): cost 2e8, ratio 1.24, +8,000 kW. Unlocks when Interferometer is unlocked.
 - **PowerSourceId** enum and definitions in `ids.rs` and `tables.rs`. Each source has: id, cost, ratio, base_kw, unlock condition.
-- **Power supply system:** BEACON reserve (10 kW baseline). Each owned power source adds its (cost × ratio) kW to supply. Supply grows exponentially as more sources are bought.
+- **Power supply system:** BEACON reserve (10 kW baseline). Each owned power source adds its fixed `base_kw` to supply (Solar Wing +3, Fuel Cell +40, Fusion Torus +600, Zero-Point Tap +8,000). Cost is `base × ratio^owned` when buying; supply grows by adding base_kw per owned unit.
 - **Listener draw:** each listener draws power; if draw > supply, listeners run at `supply ÷ draw` fraction.
 - **Power fraction display:** shown in amber below 100% with the word SHORT (§4.3).
 - **Power-fraction output:** `power_supply()`, `power_draw()`, `power_fraction()` methods in `StateView`; BEACON panel rows for power.
-- **Decision (determinism):** `power_supply` and `power_draw` are computed on-the-fly from owned listeners/sources each tick, not stored as fields. `power_fraction()` returns `supply / draw` when draw > 0, else 1.0.
+- **Decision (determinism):** `power_supply` and `power_draw` are computed on-the-fly from owned listeners/sources each tick, not stored as fields. `power_fraction()` returns `1.0` when draw is `0` or draw ≤ supply; otherwise `supply / draw`.
+- **State for power ownership:** `RunState.power_sources: [u32; 4]` (owned counts per power source index; resets on Jump). `MetaState.power_unlocked: [bool; 4]` (one-time row unlocks per source; defaults `false`; serde default). Unlocks persist across runs once met.
 
 **Files touched:**
 - `crates/hadal-core/src/content/ids.rs` — add `PowerSourceId` enum: `SolarWing`, `FuelCell`, `FusionTorus`, `ZeroPointTap`
 - `crates/hadal-core/src/content/tables.rs` — add 4 power source definitions (cost, ratio, base_kw, unlock condition)
-- `crates/hadal-core/src/state.rs` — no new fields; power is computed on-the-fly
+- `crates/hadal-core/src/state.rs` — add `power_sources: [u32; 4]` to RunState (owned counts, resets on Jump); add `power_unlocked: [bool; 4]` to MetaState (one-time unlocks, defaults false, serde default)
 - `crates/hadal-core/src/engine.rs` — power draw/supply calculation in tick and production; power unlock condition checks
 - `crates/hadal-core/src/view.rs` — `power_supply()`, `power_draw()`, `power_fraction()` methods
 - `crates/hadal-tui/src/render/sonar.rs` — BEACON panel: power rows, fraction display, SHORT label
@@ -292,7 +295,7 @@ M1-J4 (power) must complete before M1-J3 (upgrades/listeners) because J3's Signa
 - `cargo test -p hadal-core --lib` passes
 - `cargo test -p hadal-sim` passes
 - `cargo clippy -p hadal -p hadal-core -p hadal-sim --all-targets -- -D warnings`
-- Power fraction correctly computed: `supply / draw` when draw > 0
+- Power fraction correctly computed: `1.0` when draw is `0` or draw ≤ supply; `supply / draw` otherwise
 - SHORT label shown when fraction < 100%
 - Power rows in BEACON panel with costs and supply values
 - **Solar Wing:** unlocks when draw ≥90% of supply
@@ -942,6 +945,8 @@ M1-J4 (power) must complete before M1-J3 (upgrades/listeners) because J3's Signa
 | `meta.retention_upgrades` | `Vec<UpgradeId>` | M4-J2 | empty |
 | `meta.protocol` | `Option<ProtocolId>` | M7 | none |
 | `meta.autos` | `AutoState` | M7 | all off |
+| `meta.power_unlocked` | `[bool; 4]` | M1-J4 | `[false; 4]` |
+| `run.power_sources` | `[u32; 4]` | M1-J4 | `[0; 4]` |
 
 **v3 migration resets:**
 
@@ -1255,7 +1260,7 @@ Internally consistent:
   - Added by M3: 2 (Drone Bay, First Jump possible)
 - **Save fields removed:** 6 (`tuned_band`, `carrier_band`, `carrier_ticks`, `bands_seen`, `tuned_since_change`, `seen_carrier_change`)
 - **Save fields replaced:** 5 (`hulls`→`refits`, `depth_m`→`range_m`, `fathoms`→`charts`, `era_fathoms`→`era_charts`, `lifetime_fathoms`→`lifetime_charts`)
-- **Save fields new:** 12 (refits, range_m, fragments, strays, Reach_best_sector, drones, drone_count, drift, bank_charts, retention_upgrades, protocol, autos)
+- **Save fields new:** 14 (refits, range_m, fragments, strays, Reach_best_sector, drones, drone_count, drift, bank_charts, retention_upgrades, protocol, autos, power_sources, power_unlocked)
 - **Schema version:** v2 → v3 (one migration step)
 - **Refits:** 12
 - **Golden snapshots regenerated:** All affected screens at 80×24, 100×30, 140×40; refund card: `refund_card_80x24`; BEACON power: `beacon_power_80x24`
